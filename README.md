@@ -16,7 +16,21 @@ can run many sessions at once. No FFmpeg install, no drivers: everything comes w
 
 ![Example bench report](docs/bench-example.png)
 
-## Install
+## Download for Windows (no Python needed)
+
+Get **`CCTV-Probe-windows.zip`** from the [latest release](https://github.com/dagre76/cctv-probe/releases/latest)
+and unzip it. Inside:
+
+* **`CCTV-Probe.exe`**: a small window for field tests. Enter the camera IP, pick the brand, type user and
+  password, then press *Audit stream* or *Start load bench*. The HTML report opens in the browser when the test
+  ends and is saved in `Documents\cctv-probe`. The *Use test camera* button starts the built-in test camera,
+  to try everything without hardware.
+* **`cctv-probe.exe`**: the same tool from the command line (`cctv-probe.exe --help`).
+
+Windows may warn that the program comes from an unknown publisher (it is not code-signed): choose
+*More info → Run anyway*, or build it yourself from the source.
+
+## Install with Python
 
 Python 3.10 or newer, on Windows, macOS or Linux:
 
@@ -42,6 +56,13 @@ cctv-probe audit rtsp://192.168.1.50/... --user admin --ask-password  # asks for
 ```
 
 Credentials are always masked (`rtsp://***:***@...`) in the console and in every report.
+
+## The window (`cctv-probe gui`)
+
+`cctv-probe gui` (or `cctv-probe-gui`, or `CCTV-Probe.exe` on Windows) opens the same tests in a window:
+camera address built from IP, brand, main/sub stream and channel (Hikvision, Dahua, Axis, Uniview, or any RTSP
+address), user and password fields, stream audit, load bench with a confirmation and a *Stop* button, and a
+test-camera button. The interface follows the system language (Italian or English).
 
 ## `bench`: how many viewers before it degrades
 
@@ -120,7 +141,7 @@ A small local RTSP server (TCP only) that streams a synthetic H.264 picture, ref
 `--max-sessions` and, above `--degrade-after` viewers, lowers quality and skips frames like an overloaded
 encoder. It is used by the automated tests too. It is not a camera simulator for VMS testing (no ONVIF).
 
-## Limits (v0.2)
+## Limits (v0.3)
 
 * H.264 and H.265 over RTSP (TCP by default; UDP and multicast for `audit`). No MJPEG.
 * The bench measures what a client receives. Latency from the sensor to the screen needs a visual target and is
@@ -146,6 +167,11 @@ ruff check .
   con `--lang it`.
 * **`audit`**: cosa contiene davvero il flusso o la clip esportata: fps e GOP reali, B-frame, bitrate e
   micro-burst, messaggi SEI, Signed Video di Axis, tracce di ricodifica.
+
+Su Windows non serve Python: scarica `CCTV-Probe-windows.zip` dalla pagina
+[Releases](https://github.com/dagre76/cctv-probe/releases/latest), apri **`CCTV-Probe.exe`**, inserisci IP,
+marca, utente e password e premi *Analizza flusso* o *Avvia banco prova*. Il report si apre nel browser e resta
+in `Documenti\cctv-probe`. Il pulsante *Usa telecamera di prova* permette di provare tutto senza hardware.
 
 Attenzione: la prova di carico mette apposta sotto sforzo la telecamera. Va eseguita su una telecamera di prova,
 prima della consegna o in una finestra di manutenzione concordata. Le password si passano con le variabili

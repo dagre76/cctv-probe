@@ -1,4 +1,4 @@
-"""Command line: `cctv-probe bench | audit | sei | fakecam | version`."""
+"""Command line: `cctv-probe bench | audit | sei | fakecam | gui | version`."""
 
 from __future__ import annotations
 
@@ -27,6 +27,14 @@ def _with_auth(url: str, user: str | None, ask_password: bool) -> str:
         return url
     password = getpass.getpass("Camera password: ") if ask_password else None
     return apply_credentials(url, user=user, password=password)
+
+
+@app.command()
+def gui() -> None:
+    """Open the window for field tests (same tests, no command line)."""
+    from cctv_probe.gui import main as gui_main
+
+    gui_main([])
 
 
 @app.command()
