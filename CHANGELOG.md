@@ -7,7 +7,7 @@
   Uniview), main/sub stream, credentials, stream audit, load bench with confirmation and *Stop*, built-in test
   camera button. Reports open in the browser and are saved in `Documents/cctv-probe`. Italian or English, from
   the system language.
-- Windows programs built automatically on every release: `CCTV-Probe.exe` (window) and `cctv-probe.exe`
+- Windows programs built automatically on every release: `CCTV-Probe.exe` (window) and `cctv-probe-cli.exe`
   (command line), no Python needed. Each build is tested against the built-in test camera.
 - New look for the HTML reports: a printable test report with a document number, boxed fields, instrument-style
   charts and technical typefaces (Bahnschrift on Windows).
