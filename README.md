@@ -57,6 +57,13 @@ cctv-probe audit rtsp://192.168.1.50/... --user admin --ask-password  # asks for
 
 Credentials are always masked (`rtsp://***:***@...`) in the console and in every report.
 
+## Technical log
+
+Every run appends to `cctv-probe.log` in `Documents/cctv-probe` (rotating, 2 MB × 4): program and library
+versions, each connection with timing, codec and resolution, each bench step, and the cause of every failure.
+Camera passwords are never written. When a test on a real system goes wrong, the log and the JSON report are what
+to send for support. `--log-dir` changes the folder, `--no-log` turns it off.
+
 ## The window (`cctv-probe gui`)
 
 `cctv-probe gui` (or `cctv-probe-gui`, or `CCTV-Probe.exe` on Windows) opens the same tests in a window:

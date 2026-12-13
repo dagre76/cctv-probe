@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import locale
+import logging
 import os
 import queue
 import subprocess
@@ -24,7 +25,10 @@ from tkinter import messagebox, scrolledtext, ttk
 from rich.console import Console
 
 from cctv_probe import __version__
+from cctv_probe.diagnostics import log_path, reports_dir, setup_logging
 from cctv_probe.ingest.reader import apply_credentials, mask_url
+
+log = logging.getLogger("cctv_probe.gui")
 
 # Main / sub stream paths of common brands. "{ch}" is the channel number.
 BRANDS = {
@@ -61,6 +65,7 @@ T = {
         "test_cam": "Usa telecamera di prova",
         "stop": "Ferma",
         "open_folder": "Apri cartella report",
+        "open_log": "Apri registro",
         "log": "Avanzamento",
         "ready": "Pronto. Inserisci l'indirizzo della telecamera.",
         "need_url": "Inserisci l'indirizzo IP o l'indirizzo RTSP della telecamera.",
@@ -102,6 +107,7 @@ T = {
         "test_cam": "Use test camera",
         "stop": "Stop",
         "open_folder": "Open reports folder",
+        "open_log": "Open log",
         "log": "Progress",
         "ready": "Ready. Enter the camera address.",
         "need_url": "Enter the camera IP address or RTSP address.",
@@ -137,14 +143,6 @@ def ui_language() -> str:
         except Exception:
             pass
     return "it" if loc.lower().startswith("it") or "italian" in loc.lower() else "en"
-
-
-def reports_dir() -> Path:
-    docs = Path.home() / "Documents"
-    base = docs if docs.is_dir() else Path.home()
-    out = base / "cctv-probe"
-    out.mkdir(parents=True, exist_ok=True)
-    return out
 
 
 def build_url(ip: str, port: str, brand: str, sub: bool, channel: str) -> str:
@@ -265,6 +263,7 @@ class App:
         self.stop_btn = ttk.Button(bar, text=t["stop"], command=self.stop, state="disabled")
         self.stop_btn.pack(side="left", padx=6)
         ttk.Button(bar, text=t["open_folder"], command=lambda: open_path(reports_dir())).pack(side="right")
+        ttk.Button(bar, text=t["open_log"], command=self.open_log).pack(side="right", padx=6)
         self.progress = ttk.Progressbar(bar, mode="indeterminate", length=160)
         self.progress.pack(side="right", padx=8)
 
@@ -340,6 +339,7 @@ class App:
             try:
                 self.q.put(("done", job()))
             except Exception as exc:  # shown in the window, never raised in the UI thread
+                log.exception("test failed")
                 self.q.put(("error", f"{type(exc).__name__}: {exc}"))
 
         self.worker = threading.Thread(target=wrapped, daemon=True)
@@ -356,6 +356,15 @@ class App:
             return
         duration = max(5, int(self.duration.get() or 30))
         transport = self.transport.get()
+        log.info(
+            "GUI audit: brand=%s sub=%s channel=%s url=%s duration=%s transport=%s",
+            self.brand.get(),
+            self.sub.get(),
+            self.channel.get(),
+            mask_url(target),
+            duration,
+            transport,
+        )
 
         def job() -> Path:
             from cctv_probe.core.auditor import run_audit
@@ -381,6 +390,16 @@ class App:
         n = max(1, min(32, int(self.max_clients.get() or 8)))
         step = max(5, int(self.step.get() or 15))
         transport = self.transport.get()
+        log.info(
+            "GUI bench: brand=%s sub=%s channel=%s url=%s max_clients=%s step=%s transport=%s",
+            self.brand.get(),
+            self.sub.get(),
+            self.channel.get(),
+            mask_url(target),
+            n,
+            step,
+            transport,
+        )
 
         def sleep(sec: float) -> None:
             end = time.monotonic() + sec
@@ -439,9 +458,18 @@ class App:
         try:
             fn()
         except Exception as exc:
+            log.exception("background task failed")
             self.q.put(("error", f"{type(exc).__name__}: {exc}"))
 
+    def open_log(self) -> None:
+        path = log_path()
+        if path and path.exists():
+            open_path(path)
+        else:
+            open_path(reports_dir())
+
     def stop(self) -> None:
+        log.info("GUI: stop pressed")
         self.cancel.set()
         self._log(self.t["stopping"])
 
@@ -510,6 +538,10 @@ def main(argv: list | None = None) -> None:
 
 
 def _main(argv: list) -> None:
+    try:
+        setup_logging()
+    except OSError:
+        pass
     root = tk.Tk()
     try:
         ttk.Style(root).theme_use("vista" if sys.platform == "win32" else "clam")
