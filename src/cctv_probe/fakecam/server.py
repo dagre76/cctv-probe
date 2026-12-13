@@ -219,7 +219,10 @@ class FakeCamera:
 
         class Handler(socketserver.BaseRequestHandler):
             def handle(self):  # noqa: D401
-                cam._handle_client(self.request)
+                try:
+                    cam._handle_client(self.request)
+                except OSError:  # connection reset or broken pipe: the client left
+                    pass
 
         socketserver.ThreadingTCPServer.allow_reuse_address = True
         self._server = socketserver.ThreadingTCPServer((self.host, self.port), Handler)
@@ -308,8 +311,11 @@ class FakeCamera:
                             clen = int(line.split(":", 1)[1])
                     buf = buf[clen:]
                     reply = self._respond(head, sock, wlock, my_sessions)
-                    with wlock:
-                        sock.sendall(reply.encode("latin-1"))
+                    try:
+                        with wlock:
+                            sock.sendall(reply.encode("latin-1"))
+                    except OSError:  # client went away
+                        return
         finally:
             with self.slock:
                 for sid in my_sessions:

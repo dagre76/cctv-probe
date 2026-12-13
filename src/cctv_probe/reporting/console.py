@@ -16,7 +16,7 @@ def print_audit_report(report: AuditReport, dump_hex: bool = False, console: Con
 
     console.print(
         Panel.fit(
-            f"[bold cyan]cctv-probe v{report.tool_version}[/bold cyan] — bitstream & SEI audit\n"
+            f"[bold cyan]cctv-probe v{report.tool_version}[/bold cyan] - bitstream & SEI audit\n"
             f"[dim]Target:[/dim] {report.target}  |  "
             f"[dim]Codec:[/dim] [bold]{s.codec.upper()}[/bold] {s.width}x{s.height} ({s.transport})",
             border_style="cyan",
@@ -78,7 +78,7 @@ def print_audit_report(report: AuditReport, dump_hex: bool = False, console: Con
     if sei.signed_video_detected:
         sei_tbl.add_row(
             "Signed Video",
-            f"[green]DETECTED[/green] ({sei.signed_video_vendor}) — {sei.signed_video_count} units ({sei.signed_video_gop_coverage * 100:.0f}% GOP coverage)",
+            f"[green]DETECTED[/green] ({sei.signed_video_vendor}) - {sei.signed_video_count} units ({sei.signed_video_gop_coverage * 100:.0f}% GOP coverage)",
         )
     else:
         sei_tbl.add_row("Signed Video", "[yellow]Not detected[/yellow]")
@@ -111,7 +111,7 @@ def print_audit_report(report: AuditReport, dump_hex: bool = False, console: Con
         console.print(dump_tbl)
 
     if report.warnings:
-        warn_text = "\n".join(f"• {w}" for w in report.warnings)
+        warn_text = "\n".join(f"- {w}" for w in report.warnings)
         console.print(Panel(warn_text, title="[bold yellow]Engineering Warnings[/bold yellow]", border_style="yellow"))
     else:
         console.print("[bold green]No engineering warnings detected.[/bold green]")

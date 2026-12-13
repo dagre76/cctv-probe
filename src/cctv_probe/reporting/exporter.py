@@ -47,12 +47,20 @@ def export_html(report: AuditReport, output_path: Path) -> None:
     if report.bitstream.burst_measured and report.bitstream.burst_series_mbps:
         chart_points, chart_max = _build_svg_polyline(report.bitstream.burst_series_mbps)
 
+    from markupsafe import Markup
+
+    from cctv_probe.reporting.style import REPORT_CSS, band, doc_number
+
+    when = report.generated_at[:19].replace("T", " ") + " UTC"
     html = tpl.render(
         report=report,
         mode="audit",
-        title="Bitstream & SEI Audit",
+        title="Stream audit",
         chart_points=chart_points,
         chart_max=chart_max,
+        css=Markup(REPORT_CSS),
+        band=Markup(band("Bitstream &amp; SEI audit", "Test report no. " + doc_number(report.generated_at), when)),
+        when=when,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding="utf-8")

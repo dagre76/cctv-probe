@@ -3,76 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>cctv-probe — {{ title }}</title>
-<style>
-  :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444; --border: #334155; }
-  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 2rem; line-height: 1.5; }
-  .wrap { max-width: 1020px; margin: 0 auto; }
-  header { border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; }
-  h1 { margin: 0 0 .25rem 0; font-size: 1.5rem; color: var(--accent); }
-  .meta { color: var(--muted); font-size: .9rem; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; }
-  .card .label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
-  .card .val { font-size: 1.4rem; font-weight: 700; margin-top: .25rem; }
-  .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
-  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 1.5rem; }
-  th, td { padding: .65rem .9rem; text-align: left; border-bottom: 1px solid var(--border); font-size: .9rem; }
-  th { background: #162033; color: var(--muted); font-weight: 600; }
-  .warnings { background: rgba(245, 158, 11, .12); border: 1px solid var(--warn); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
-  .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
-  svg { width: 100%; height: 180px; display: block; }
-  footer { color: var(--muted); font-size: .8rem; text-align: center; margin-top: 2rem; }
+<title>CCTV Probe - {{ title }} - {{ report.target }}</title>
+<style>{{ css }}
+  .burst svg { display: block; width: 100%; height: 170px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>cctv-probe v{{ report.tool_version }} — {{ title }}</h1>
-    <div class="meta">Target: <code>{{ report.target }}</code> &middot; Generated: {{ report.generated_at }} UTC</div>
-  </header>
-
-  {% if mode == 'audit' %}
-  <div class="grid">
-    <div class="card"><div class="label">Codec / Resolution</div><div class="val">{{ report.stream_info.codec|upper }} {{ report.stream_info.width }}x{{ report.stream_info.height }}</div></div>
-    <div class="card"><div class="label">Effective FPS</div><div class="val">{{ report.bitstream.fps_avg }}</div></div>
-    <div class="card"><div class="label">GOP Average</div><div class="val">{{ report.bitstream.gop_frames_avg }} f ({{ report.bitstream.gop_sec_avg }}s)</div></div>
-    {% if report.bitstream.burst_measured %}<div class="card"><div class="label">Micro-Burst Peak ({{ report.bitstream.burst_window_ms }}ms)</div><div class="val {{ 'err' if report.bitstream.peak_to_average_ratio > 4.0 else 'ok' }}">{{ report.bitstream.bitrate_peak_mbps }} Mbps ({{ report.bitstream.peak_to_average_ratio }}x)</div></div>{% endif %}
-    <div class="card"><div class="label">Signed Video SEI</div><div class="val {{ 'ok' if report.sei.signed_video_detected else 'warn' }}">{{ 'YES' if report.sei.signed_video_detected else 'NO' }}</div></div>
-    <div class="card"><div class="label">B-Frames</div><div class="val {{ 'err' if report.bitstream.has_b_frames else 'ok' }}">{{ 'YES' if report.bitstream.has_b_frames else 'NO' }}</div></div>
+<div class="sheet">
+{{ band }}
+<div class="content">
+  <h1>{{ title }}</h1>
+  {% set b = report.bitstream %}{% set s = report.sei %}
+  <div class="fields">
+    <div class="field"><div class="k">Target</div><div class="v"><code>{{ report.target }}</code></div></div>
+    <div class="field"><div class="k">Codec / resolution</div><div class="v">{{ report.stream_info.codec|upper }} {{ report.stream_info.width }}x{{ report.stream_info.height }}</div></div>
+    <div class="field"><div class="k">Real frame rate</div><div class="v">{{ b.fps_avg }} fps ({{ b.fps_min_1s }}-{{ b.fps_max_1s }})</div></div>
+    <div class="field"><div class="k">GOP</div><div class="v {{ 'warn' if b.gop_sec_avg > 2.0 else '' }}">{{ b.gop_frames_avg }} f / {{ b.gop_sec_avg }} s</div></div>
+    <div class="field"><div class="k">Average bitrate</div><div class="v">{{ b.bitrate_avg_mbps }} Mbps</div></div>
+    <div class="field"><div class="k">B-frames</div><div class="v {{ 'bad' if b.has_b_frames else 'ok' }}">{{ 'YES' if b.has_b_frames else 'NO' }}</div></div>
+    {% if b.burst_measured %}<div class="field"><div class="k">Micro-burst peak ({{ b.burst_window_ms }} ms)</div><div class="v {{ 'bad' if b.peak_to_average_ratio > 4.0 else 'ok' }}">{{ b.bitrate_peak_mbps }} Mbps (PAR {{ b.peak_to_average_ratio }}x)</div></div>{% endif %}
+    <div class="field"><div class="k">Signed Video (SEI)</div><div class="v {{ 'ok' if s.signed_video_detected else 'warn' }}">{{ 'YES' if s.signed_video_detected else 'NO' }}</div></div>
   </div>
 
   {% if chart_points %}
-  <div class="chart-box">
-    <div class="label" style="margin-bottom:.5rem;">Micro-Burst Bitrate Profile ({{ report.bitstream.burst_window_ms }}ms windows, max {{ chart_max }} Mbps)</div>
+  <h2>Micro-burst profile ({{ b.burst_window_ms }} ms windows, max {{ chart_max }} Mbps)</h2>
+  <div class="burst" style="border:1px solid #1b1f24; padding:6px;">
     <svg viewBox="0 0 600 160" preserveAspectRatio="none">
-      <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="{{ chart_points }}" />
+      <line x1="0" y1="40" x2="600" y2="40" stroke="#d5d9de"/><line x1="0" y1="80" x2="600" y2="80" stroke="#d5d9de"/><line x1="0" y1="120" x2="600" y2="120" stroke="#d5d9de"/>
+      <polyline fill="none" stroke="#1f4e79" stroke-width="1.6" points="{{ chart_points }}" />
     </svg>
   </div>
   {% endif %}
 
+  <h2>Measurements</h2>
   <table>
-    <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+    <thead><tr><th class="l">Item</th><th class="l">Value</th></tr></thead>
     <tbody>
-      <tr><td>Duration / Total Frames</td><td>{{ report.bitstream.duration_sec }}s / {{ report.bitstream.frames_total }} (I: {{ report.bitstream.i_frames_total }}, P: {{ report.bitstream.p_frames_total }})</td></tr>
-      <tr><td>Bitrate Average</td><td>{{ report.bitstream.bitrate_avg_mbps }} Mbps (I-frame avg {{ report.bitstream.i_frame_avg_kb }} KB, P-frame avg {{ report.bitstream.p_frame_avg_kb }} KB)</td></tr>
-      <tr><td>Timestamp Anomalies / Reception Gaps</td><td>{{ report.bitstream.timestamp_anomalies }} / {{ report.bitstream.reception_gaps }}</td></tr>
-      <tr><td>Total SEI Units</td><td>{{ report.sei.total_sei_units }}</td></tr>
-      <tr><td>Signed Video Vendor / GOP Coverage</td><td>{{ report.sei.signed_video_vendor or 'None' }} ({{ (report.sei.signed_video_gop_coverage * 100)|round(0) }}%)</td></tr>
-      {% if report.bitstream.container_encoder %}<tr><td>Container writer</td><td>{{ report.bitstream.container_encoder }}</td></tr>{% endif %}
-      <tr><td>Re-encoding Signatures</td><td>{{ report.sei.reencoding_signatures|join(', ') or 'None detected' }}</td></tr>
+      <tr><td class="txt">Duration / frames</td><td class="l">{{ b.duration_sec }} s / {{ b.frames_total }} (I {{ b.i_frames_total }}, P {{ b.p_frames_total }})</td></tr>
+      <tr><td class="txt">Frame sizes</td><td class="l">I-frame avg {{ b.i_frame_avg_kb }} KB, P-frame avg {{ b.p_frame_avg_kb }} KB</td></tr>
+      <tr><td class="txt">Timestamp anomalies / reception gaps</td><td class="l">{{ b.timestamp_anomalies }} / {{ b.reception_gaps }}</td></tr>
+      <tr><td class="txt">SEI units</td><td class="l">{{ s.total_sei_units }}</td></tr>
+      <tr><td class="txt">Signed Video vendor / GOP coverage</td><td class="l">{{ s.signed_video_vendor or 'none' }} ({{ (s.signed_video_gop_coverage * 100)|round(0) }}%)</td></tr>
+      {% if b.container_encoder %}<tr><td class="txt">Container writer</td><td class="l">{{ b.container_encoder }}</td></tr>{% endif %}
+      <tr><td class="txt">Re-encoding signatures</td><td class="l">{{ s.reencoding_signatures|join(', ') or 'none detected' }}</td></tr>
     </tbody>
   </table>
-  {% endif %}
 
   {% if report.warnings %}
-  <div class="warnings">
-    <strong>Engineering Warnings</strong>
-    <ul>{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
-  </div>
+  <h2>Engineering notes</h2>
+  <div class="notes"><ul>{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
   {% endif %}
 
-  <footer>Generated by cctv-probe &middot; Studio Greco Ingegneria</footer>
+  <div class="foot"><span>CCTV Probe v{{ report.tool_version }} · github.com/dagre76/cctv-probe</span><span>{{ when }}</span></div>
+</div>
 </div>
 </body>
 </html>
