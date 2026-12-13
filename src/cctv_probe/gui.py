@@ -494,6 +494,22 @@ def _set_fonts(root: tk.Tk) -> None:
 
 def main(argv: list | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
+    if "--selftest" in argv:
+        # Used by the Windows build check: report the outcome in a file, since a window app has no console.
+        log = Path(os.environ.get("CCTV_SELFTEST_LOG", "selftest.log"))
+        try:
+            _main(argv)
+            log.write_text("ok\n", encoding="utf-8")
+        except BaseException:
+            import traceback
+
+            log.write_text(traceback.format_exc(), encoding="utf-8")
+            raise
+        return
+    _main(argv)
+
+
+def _main(argv: list) -> None:
     root = tk.Tk()
     try:
         ttk.Style(root).theme_use("vista" if sys.platform == "win32" else "clam")
