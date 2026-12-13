@@ -160,6 +160,10 @@ def build_url(ip: str, port: str, brand: str, sub: bool, channel: str) -> str:
 class App:
     def __init__(self, root: tk.Tk, lang: str | None = None):
         self.root = root
+        try:
+            setup_logging()
+        except OSError:
+            pass  # a read-only Documents folder must not stop the window
         self.lang = lang or ui_language()
         self.t = T[self.lang]
         self.q: queue.Queue[tuple[str, object]] = queue.Queue()
@@ -538,10 +542,6 @@ def main(argv: list | None = None) -> None:
 
 
 def _main(argv: list) -> None:
-    try:
-        setup_logging()
-    except OSError:
-        pass
     root = tk.Tk()
     try:
         ttk.Style(root).theme_use("vista" if sys.platform == "win32" else "clam")
