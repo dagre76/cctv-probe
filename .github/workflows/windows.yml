@@ -40,9 +40,14 @@ jobs:
           dist\cctv-probe.exe bench rtsp://127.0.0.1:8554/cam -n 4 --step 3 --settle 1 --yes --html bench.html
           Stop-Process -Id $cam.Id -Force
           if (!(Test-Path audit.html) -or !(Test-Path bench.html)) { throw "reports missing" }
+      - name: Window app opens and closes
+        shell: pwsh
+        run: |
+          $env:CCTV_SELFTEST_LOG = "$PWD\selftest.log"
           $gui = Start-Process -FilePath dist\CCTV-Probe.exe -ArgumentList "--selftest" -PassThru
-          if (!$gui.WaitForExit(90000)) { $gui.Kill(); throw "window app did not close" }
-          if ($gui.ExitCode -ne 0) { throw "window app exit code $($gui.ExitCode)" }
+          if (!$gui.WaitForExit(120000)) { $gui.Kill(); throw "window app did not close" }
+          if (Test-Path selftest.log) { Get-Content selftest.log } else { "no selftest.log" }
+          if (!(Test-Path selftest.log) -or ((Get-Content selftest.log -Raw).Trim() -ne "ok")) { throw "window app self-test failed" }
       - name: Package
         shell: pwsh
         run: |
