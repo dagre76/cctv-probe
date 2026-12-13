@@ -9,7 +9,7 @@ from cctv_probe.models import AuditReport
 console = Console()
 
 
-def print_audit_report(report: AuditReport, dump_hex: bool = False) -> None:
+def print_audit_report(report: AuditReport, dump_hex: bool = False, console: Console = console) -> None:
     s = report.stream_info
     b = report.bitstream
     sei = report.sei

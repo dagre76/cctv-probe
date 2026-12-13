@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-13
+
+### New
+- Window app for field tests (`cctv-probe gui`, `cctv-probe-gui`): IP, brand presets (Hikvision, Dahua, Axis,
+  Uniview), main/sub stream, credentials, stream audit, load bench with confirmation and *Stop*, built-in test
+  camera button. Reports open in the browser and are saved in `Documents/cctv-probe`. Italian or English, from
+  the system language.
+- Windows programs built automatically on every release: `CCTV-Probe.exe` (window) and `cctv-probe.exe`
+  (command line), no Python needed. Each build is tested against the built-in test camera.
+
 ## 0.2.0 — 2026-12-13
 
 First public release.

@@ -36,6 +36,9 @@ Source = "https://github.com/dagre76/cctv-probe"
 [project.scripts]
 cctv-probe = "cctv_probe.cli:app"
 
+[project.gui-scripts]
+cctv-probe-gui = "cctv_probe.gui:main"
+
 [tool.setuptools.dynamic]
 version = { attr = "cctv_probe.__version__" }
 
@@ -43,7 +46,7 @@ version = { attr = "cctv_probe.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-cctv_probe = ["reporting/templates/*.j2"]
+cctv_probe = ["reporting/templates/*.j2", "assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
