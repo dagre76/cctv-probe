@@ -1,4 +1,4 @@
-"""Entry point of the Windows command-line app (cctv-probe.exe)."""
+"""Entry point of the Windows command-line app (cctv-probe-cli.exe)."""
 
 import sys
 

@@ -25,7 +25,7 @@ and unzip it. Inside:
   password, then press *Audit stream* or *Start load bench*. The HTML report opens in the browser when the test
   ends and is saved in `Documents\cctv-probe`. The *Use test camera* button starts the built-in test camera,
   to try everything without hardware.
-* **`cctv-probe.exe`**: the same tool from the command line (`cctv-probe.exe --help`).
+* **`cctv-probe-cli.exe`**: the same tool from the command line (`cctv-probe-cli.exe --help`).
 
 Windows may warn that the program comes from an unknown publisher (it is not code-signed): choose
 *More info → Run anyway*, or build it yourself from the source.

@@ -26,44 +26,34 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e . pyinstaller
-      - name: Build CCTV-Probe.exe (window) and cctv-probe.exe (command line)
+      - name: Build CCTV-Probe.exe (window) and cctv-probe-cli.exe (command line)
         run: |
           pyinstaller --noconfirm --onefile --windowed --name CCTV-Probe --icon src/cctv_probe/assets/icon.ico --collect-all av --collect-data cctv_probe packaging/gui_entry.py
-          pyinstaller --noconfirm --onefile --console --name cctv-probe --icon src/cctv_probe/assets/icon.ico --collect-all av --collect-data cctv_probe packaging/cli_entry.py
+          pyinstaller --noconfirm --onefile --console --name cctv-probe-cli --icon src/cctv_probe/assets/icon.ico --collect-all av --collect-data cctv_probe packaging/cli_entry.py
       - name: Smoke test against the built-in test camera
         shell: pwsh
         run: |
-          dist\cctv-probe.exe version
-          $cam = Start-Process -FilePath dist\cctv-probe.exe -ArgumentList "fakecam","--port","8554" -PassThru -WindowStyle Hidden
+          dist\cctv-probe-cli.exe version
+          $cam = Start-Process -FilePath dist\cctv-probe-cli.exe -ArgumentList "fakecam","--port","8554" -PassThru -WindowStyle Hidden
           Start-Sleep -Seconds 25
-          dist\cctv-probe.exe audit rtsp://127.0.0.1:8554/cam -d 4 --html audit.html
-          dist\cctv-probe.exe bench rtsp://127.0.0.1:8554/cam -n 4 --step 3 --settle 1 --yes --html bench.html
+          dist\cctv-probe-cli.exe audit rtsp://127.0.0.1:8554/cam -d 4 --html audit.html
+          dist\cctv-probe-cli.exe bench rtsp://127.0.0.1:8554/cam -n 4 --step 3 --settle 1 --yes --html bench.html
           Stop-Process -Id $cam.Id -Force
           if (!(Test-Path audit.html) -or !(Test-Path bench.html)) { throw "reports missing" }
-      - name: Window app, console variant (diagnostics)
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --onefile --console --name CCTV-Probe-debug --collect-all av --collect-data cctv_probe --distpath dbg packaging/gui_entry.py *> pyi-debug.txt
-          $env:CCTV_SELFTEST_LOG = "$PWD\selftest-debug.log"
-          python -c "import tkinter; print('tk', tkinter.TkVersion)"
-          python packaging/gui_entry.py --selftest; "python exit: $LASTEXITCODE"
-          if (Test-Path selftest-debug.log) { Get-Content selftest-debug.log }
-          dbg\CCTV-Probe-debug.exe --selftest; "exe exit: $LASTEXITCODE"
-          if (Test-Path selftest-debug.log) { Get-Content selftest-debug.log }
-          $global:LASTEXITCODE = 0
       - name: Window app opens and closes
         shell: pwsh
         run: |
           $env:CCTV_SELFTEST_LOG = "$PWD\selftest.log"
           $gui = Start-Process -FilePath dist\CCTV-Probe.exe -ArgumentList "--selftest" -PassThru
           if (!$gui.WaitForExit(120000)) { $gui.Kill(); throw "window app did not close" }
+          "exit code: $($gui.ExitCode)"
           if (Test-Path selftest.log) { Get-Content selftest.log } else { "no selftest.log" }
           if (!(Test-Path selftest.log) -or ((Get-Content selftest.log -Raw).Trim() -ne "ok")) { throw "window app self-test failed" }
       - name: Package
         shell: pwsh
         run: |
           Copy-Item README.md, LICENSE, CHANGELOG.md dist\
-          Compress-Archive -Path dist\CCTV-Probe.exe, dist\cctv-probe.exe, dist\README.md, dist\LICENSE, dist\CHANGELOG.md -DestinationPath CCTV-Probe-windows.zip
+          Compress-Archive -Path dist\CCTV-Probe.exe, dist\cctv-probe-cli.exe, dist\README.md, dist\LICENSE, dist\CHANGELOG.md -DestinationPath CCTV-Probe-windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: CCTV-Probe-windows
