@@ -40,6 +40,17 @@ jobs:
           dist\cctv-probe.exe bench rtsp://127.0.0.1:8554/cam -n 4 --step 3 --settle 1 --yes --html bench.html
           Stop-Process -Id $cam.Id -Force
           if (!(Test-Path audit.html) -or !(Test-Path bench.html)) { throw "reports missing" }
+      - name: Window app, console variant (diagnostics)
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --onefile --console --name CCTV-Probe-debug --collect-all av --collect-data cctv_probe --distpath dbg packaging/gui_entry.py *> pyi-debug.txt
+          $env:CCTV_SELFTEST_LOG = "$PWD\selftest-debug.log"
+          python -c "import tkinter; print('tk', tkinter.TkVersion)"
+          python packaging/gui_entry.py --selftest; "python exit: $LASTEXITCODE"
+          if (Test-Path selftest-debug.log) { Get-Content selftest-debug.log }
+          dbg\CCTV-Probe-debug.exe --selftest; "exe exit: $LASTEXITCODE"
+          if (Test-Path selftest-debug.log) { Get-Content selftest-debug.log }
+          $global:LASTEXITCODE = 0
       - name: Window app opens and closes
         shell: pwsh
         run: |
