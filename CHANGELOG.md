@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 — 2026-12-13
+
+### New
+- Technical log `cctv-probe.log` in `Documents/cctv-probe`: program and library versions, every connection
+  (time, codec, resolution, errors), every bench step and every failure with its cause. Camera passwords are
+  never written: RTSP addresses are masked. *Open log* button in the window; `--log-dir` and `--no-log` options
+  on the command line.
+
 ## 0.3.0 — 2026-12-13
 
 ### New

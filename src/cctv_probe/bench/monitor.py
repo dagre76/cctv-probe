@@ -6,12 +6,15 @@ is not the bottleneck even with many sessions.
 
 from __future__ import annotations
 
+import logging
 import statistics
 import threading
 import time
 from dataclasses import dataclass, field
 
 from cctv_probe.ingest.reader import open_media
+
+log = logging.getLogger("cctv_probe.bench")
 
 
 @dataclass
@@ -145,7 +148,23 @@ class _Session(threading.Thread):
         except Exception as exc:  # network errors, refused sessions, timeouts
             if not self.stop_event.is_set():
                 self.error = _short_error(exc)
+                log.warning(
+                    "session %s error after %.2fs, %d frames: %s: %s",
+                    self.name,
+                    time.monotonic() - t_start,
+                    self.frames,
+                    type(exc).__name__,
+                    exc,
+                )
         finally:
+            log.debug(
+                "session %s closed: %d frames, %d bytes, connect=%s first_key=%s",
+                self.name,
+                self.frames,
+                self.bytes,
+                _fmt(self.connect_sec),
+                _fmt(self.first_key_sec),
+            )
             self.ready.set()
             if container is not None:
                 try:
@@ -208,6 +227,10 @@ def measure_ttff(url: str, transport: str = "tcp", timeout_sec: float = 10.0) ->
     if probe.first_key_sec is not None:
         return round(probe.first_key_sec, 3), None
     return None, probe.error or "no keyframe within timeout"
+
+
+def _fmt(v: float | None) -> str:
+    return "-" if v is None else f"{v:.2f}s"
 
 
 def _short_error(exc: Exception) -> str:

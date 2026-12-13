@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 import os
+import time
 from urllib.parse import quote, urlsplit, urlunsplit
 
 ENV_USER = "CCTV_USER"
@@ -102,14 +104,37 @@ def open_media(
             options["analyzeduration"] = "0"
             options["probesize"] = "32768"
 
-    container = av.open(source, options=options, timeout=timeout_sec)
+    log = logging.getLogger("cctv_probe.media")
+    t0 = time.monotonic()
+    log.debug("open %s transport=%s timeout=%ss fast_start=%s", mask_url(source), transport, timeout_sec, fast_start)
+    try:
+        container = av.open(source, options=options, timeout=timeout_sec)
+    except Exception as exc:
+        log.warning(
+            "open FAILED after %.2fs: %s: %s (%s)", time.monotonic() - t0, type(exc).__name__, exc, mask_url(source)
+        )
+        raise
     video_streams = [s for s in container.streams if s.type == "video"]
     if not video_streams:
         container.close()
+        log.warning("no video stream in %s", mask_url(source))
         raise ValueError("No video stream found in source.")
 
     video_stream = video_streams[0]
     codec_name = (video_stream.codec_context.name or "").lower()
     extradata = bytes(video_stream.codec_context.extradata) if video_stream.codec_context.extradata else None
     length_size = detect_length_size(extradata, codec_name)
+    ctx = video_stream.codec_context
+    log.debug(
+        "opened in %.2fs: codec=%s profile=%s %sx%s rate=%s time_base=%s extradata=%sB framing=%s",
+        time.monotonic() - t0,
+        codec_name,
+        getattr(ctx, "profile", None),
+        ctx.width,
+        ctx.height,
+        video_stream.average_rate or video_stream.base_rate,
+        video_stream.time_base,
+        len(extradata or b""),
+        f"length-prefixed {length_size}" if length_size else "Annex-B",
+    )
     return container, video_stream, length_size

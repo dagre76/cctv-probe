@@ -29,6 +29,23 @@ app = typer.Typer(
 )
 
 
+@app.callback()
+def _main(
+    log_dir: Path | None = typer.Option(
+        None, "--log-dir", help="Folder of the technical log (default Documents/cctv-probe)."
+    ),
+    no_log: bool = typer.Option(False, "--no-log", help="Do not write the technical log."),
+) -> None:
+    """cctv-probe: how many viewers a camera really serves, and what its stream really carries."""
+    if not no_log:
+        try:
+            from cctv_probe.diagnostics import setup_logging
+
+            setup_logging(log_dir)
+        except OSError:
+            pass  # a read-only folder must not stop a test
+
+
 def _with_auth(url: str, user: str | None, ask_password: bool) -> str:
     if not is_rtsp(url):
         return url

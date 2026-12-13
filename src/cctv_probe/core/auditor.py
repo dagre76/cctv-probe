@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from collections import defaultdict
 
@@ -328,7 +329,9 @@ def run_audit(
     timeout_sec: float = 10.0,
 ) -> AuditReport:
     """Execute a full bitstream + SEI audit on a live RTSP URL or local media file."""
+    log = logging.getLogger("cctv_probe.audit")
     live = is_rtsp(source)
+    log.info("audit start: %s duration=%ss transport=%s", mask_url(source), duration, transport)
     container, video_stream, length_size = open_media(
         source, transport=transport, timeout_sec=timeout_sec, fast_start=True
     )
@@ -389,6 +392,27 @@ def run_audit(
                 warnings.append(
                     f"Container written by software tool ({encoder_tag}): file was re-muxed or re-encoded after export."
                 )
+        log.info(
+            "audit end: frames=%s fps=%s (%s-%s) gop=%sf/%ss b_frames=%s bitrate=%sMbps peak=%sMbps par=%s "
+            "ts_anomalies=%s gaps=%s sei=%s signed=%s reencoding=%s",
+            metrics.frames_total,
+            metrics.fps_avg,
+            metrics.fps_min_1s,
+            metrics.fps_max_1s,
+            metrics.gop_frames_avg,
+            metrics.gop_sec_avg,
+            metrics.has_b_frames,
+            metrics.bitrate_avg_mbps,
+            metrics.bitrate_peak_mbps,
+            metrics.peak_to_average_ratio,
+            metrics.timestamp_anomalies,
+            metrics.reception_gaps,
+            sei_summary.total_sei_units,
+            sei_summary.signed_video_detected,
+            sei_summary.reencoding_signatures,
+        )
+        for w in warnings:
+            log.info("audit warning: %s", w)
         return AuditReport(
             target=mask_url(source),
             source_type="rtsp" if live else "file",
@@ -397,5 +421,8 @@ def run_audit(
             sei=sei_summary,
             warnings=warnings,
         )
+    except Exception:
+        log.exception("audit failed")
+        raise
     finally:
         container.close()

@@ -9,6 +9,7 @@ only for a few seconds.
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -19,6 +20,7 @@ from cctv_probe.bench.monitor import LoadClient, WindowStats, Witness, measure_t
 from cctv_probe.ingest.reader import mask_url
 
 HARD_MAX_CLIENTS = 32
+log = logging.getLogger("cctv_probe.bench")
 
 
 class Thresholds(BaseModel):
@@ -106,6 +108,14 @@ def _to_step(clients: int, ws: WindowStats) -> BenchStep:
     )
 
 
+def _step_line(s: BenchStep) -> str:
+    return (
+        f"fps={s.fps} missing={s.skipped_pct}% bitrate={s.bitrate_mbps}Mbps bpp={s.bits_per_pixel} gop={s.gop_frames} "
+        f"max_gap={s.max_gap_ms}ms jitter={s.jitter_ms}ms ttff={s.ttff_sec} load_min_fps={s.load_min_fps} "
+        f"degraded={s.degraded} {'; '.join(s.reasons)}"
+    )
+
+
 def run_bench(
     url: str,
     max_clients: int = 8,
@@ -128,10 +138,20 @@ def run_bench(
 
     witness = Witness(url, transport=transport, timeout_sec=timeout_sec)
     clients: list[LoadClient] = []
+    log.info(
+        "bench start: %s transport=%s max_clients=%d step=%ss settle=%ss autostop=%s",
+        mask_url(url),
+        transport,
+        max_clients,
+        step_seconds,
+        settle_seconds,
+        autostop,
+    )
     witness.start()
     try:
         witness.ready.wait(timeout_sec + 2)
         if witness.error or witness.first_key_sec is None:
+            log.error("witness could not start: %s", witness.error or "no keyframe within timeout")
             report.stopped_reason = f"witness could not start: {witness.error or 'no keyframe'}"
             report.aborted = True
             return report
@@ -149,6 +169,7 @@ def run_bench(
             if err:
                 base.errors.append(f"time-to-image probe: {err}")
         report.steps.append(base)
+        log.info("baseline: %s", _step_line(base))
         if on_step:
             on_step(base)
         if ws.stalled or base.fps <= 0:
@@ -170,6 +191,7 @@ def run_bench(
                 if on_step:
                     on_step(step)
                 report.stopped_reason = f"the camera refused session {k + 1} (counting the witness)"
+                log.warning("client %d refused: %s", k, client.error or "no image")
                 break
 
             sleep(settle_seconds)
@@ -196,6 +218,9 @@ def run_bench(
             step.reasons += evaluate(step, base, th)
             step.degraded = bool(step.reasons)
             report.steps.append(step)
+            log.info(
+                "step %d: %s%s", k, _step_line(step), "" if not step.errors else " | errors: " + "; ".join(step.errors)
+            )
             if on_step:
                 on_step(step)
             if step.degraded and report.knee_clients is None:
@@ -211,11 +236,22 @@ def run_bench(
 
         ok_steps = [s.clients for s in report.steps if not s.degraded]
         report.max_ok_clients = max(ok_steps) if ok_steps else 0
+        log.info(
+            "bench end: %s | max_ok=%s knee=%s session_limit=%s",
+            report.stopped_reason,
+            report.max_ok_clients,
+            report.knee_clients,
+            report.session_limit,
+        )
         return report
     except KeyboardInterrupt:
         report.aborted = True
         report.stopped_reason = "interrupted by the user"
+        log.info("bench interrupted by the user")
         return report
+    except Exception:
+        log.exception("bench failed")
+        raise
     finally:
         for c in clients:
             c.stop()
