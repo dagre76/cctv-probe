@@ -1,10 +1,13 @@
 name: windows
 
-# Builds the Windows programs. On a version tag (v*) it also publishes them
-# as a GitHub release, so users can download them without installing Python.
+# Builds the Windows programs. When the version in src/cctv_probe/__init__.py
+# has no release yet, it publishes them as release v<version>, so users can
+# download them without installing Python.
 
 on:
   push:
+    branches: [main]
+    paths: ["src/**", "packaging/**", ".github/workflows/windows.yml"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -49,9 +52,23 @@ jobs:
         with:
           name: CCTV-Probe-windows
           path: CCTV-Probe-windows.zip
+      - name: Is this version already released?
+        id: ver
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = python -c "import cctv_probe; print(cctv_probe.__version__)"
+          "tag=v$v" >> $env:GITHUB_OUTPUT
+          gh release view "v$v" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { "new=false" >> $env:GITHUB_OUTPUT } else { "new=true" >> $env:GITHUB_OUTPUT }
+          $global:LASTEXITCODE = 0
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.new == 'true' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: cctv-probe ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: CCTV-Probe-windows.zip
           generate_release_notes: true
