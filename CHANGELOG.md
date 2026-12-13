@@ -9,6 +9,11 @@
   the system language.
 - Windows programs built automatically on every release: `CCTV-Probe.exe` (window) and `cctv-probe.exe`
   (command line), no Python needed. Each build is tested against the built-in test camera.
+- New look for the HTML reports: a printable test report with a document number, boxed fields, instrument-style
+  charts and technical typefaces (Bahnschrift on Windows).
+
+### Fixed
+- On old Windows consoles some symbols made the command-line program stop during the load bench.
 
 ## 0.2.0 — 2026-12-13
 

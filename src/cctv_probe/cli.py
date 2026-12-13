@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import getpass
+import sys
 import time
 from pathlib import Path
 
@@ -12,6 +13,12 @@ from rich.panel import Panel
 
 from cctv_probe import __version__
 from cctv_probe.ingest.reader import apply_credentials, is_rtsp, mask_url
+
+for _stream in (sys.stdout, sys.stderr):
+    try:  # old Windows consoles: replace symbols they cannot show instead of crashing
+        _stream.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 console = Console()
 app = typer.Typer(
@@ -92,9 +99,9 @@ def bench(
     def on_step(step):
         tag = "[green]OK[/green]" if not step.degraded else f"[red]{'; '.join(step.reasons)}[/red]"
         console.print(
-            f"  {step.clients:>2} clients · {step.fps:5.1f} fps · missing {step.skipped_pct:4.1f}% · "
-            f"{step.bitrate_mbps:5.2f} Mbps · bpp {step.bits_per_pixel:.3f} · "
-            f"image {('-' if step.ttff_sec is None else f'{step.ttff_sec:.2f} s')} → {tag}"
+            f"  {step.clients:>2} clients | {step.fps:5.1f} fps | missing {step.skipped_pct:4.1f}% | "
+            f"{step.bitrate_mbps:5.2f} Mbps | bpp {step.bits_per_pixel:.3f} | "
+            f"image {('-' if step.ttff_sec is None else f'{step.ttff_sec:.2f} s')} -> {tag}"
         )
 
     report = run_bench(

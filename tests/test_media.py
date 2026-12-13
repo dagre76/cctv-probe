@@ -1,5 +1,6 @@
 """End-to-end: real H.264 files and a local RTSP test camera (no hardware needed)."""
 
+import time
 from fractions import Fraction
 
 import pytest
@@ -74,4 +75,8 @@ def test_bench_finds_the_knee_and_cleans_up(camera):
     # Witness + 2 clients = 3 playing > degrade_after (2): the knee is at 2 added clients.
     assert rep.knee_clients == 2 and rep.max_ok_clients == 1
     assert rep.steps[0].ttff_sec is not None and rep.steps[0].ttff_sec < 2.5
+    # The camera notices closed connections asynchronously: give it a moment.
+    deadline = time.monotonic() + 5
+    while camera.playing_count() and time.monotonic() < deadline:
+        time.sleep(0.1)
     assert camera.playing_count() == 0

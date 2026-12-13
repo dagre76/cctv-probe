@@ -88,7 +88,7 @@ def evaluate(step: BenchStep, base: BenchStep, th: Thresholds) -> list[str]:
         reasons.append(f"pause {step.max_gap_ms:.0f} ms")
     if step.ttff_sec is not None and base.ttff_sec is not None:
         if step.ttff_sec > max(base.ttff_sec * th.ttff_factor, base.ttff_sec + th.ttff_extra_sec):
-            reasons.append(f"time to image {base.ttff_sec:.1f}→{step.ttff_sec:.1f} s")
+            reasons.append(f"time to image {base.ttff_sec:.1f} -> {step.ttff_sec:.1f} s")
     return reasons
 
 

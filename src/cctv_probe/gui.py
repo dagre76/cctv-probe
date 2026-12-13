@@ -477,6 +477,21 @@ def _set_icon(root: tk.Tk) -> None:
         pass
 
 
+def _set_fonts(root: tk.Tk) -> None:
+    """Technical typefaces where available (Bahnschrift ships with Windows 10/11)."""
+    from tkinter import font as tkfont
+
+    families = set(tkfont.families(root))
+    for fam in ("Bahnschrift", "DIN Alternate", "Barlow", "DejaVu Sans Condensed"):
+        if fam in families:
+            for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont", "TkCaptionFont"):
+                try:
+                    tkfont.nametofont(name).configure(family=fam, size=10)
+                except tk.TclError:
+                    pass
+            break
+
+
 def main(argv: list | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
     root = tk.Tk()
@@ -485,6 +500,7 @@ def main(argv: list | None = None) -> None:
     except tk.TclError:
         pass
     _set_icon(root)
+    _set_fonts(root)
     lang = "en" if "--en" in argv else ("it" if "--it" in argv else None)
     App(root, lang)
     if "--selftest" in argv:  # used by CI: build the window, then close it

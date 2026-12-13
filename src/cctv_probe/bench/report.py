@@ -184,12 +184,14 @@ def print_bench(report: BenchReport, console: Console, lang: str = "it") -> None
 # ----------------------------------------------------------------------------- HTML
 
 
-def _chart(title: str, xs: list[int], ys: list[float | None], knee: int | None, color: str) -> str:
-    w, h, pl, pr, pt, pb = 320, 170, 40, 10, 26, 28
+def _chart(title: str, xs: list[int], ys: list[float | None], knee: int | None, color: str, xlabel: str) -> str:
+    """A small line chart in the style of an instrument plot: grid, square frame, ticks."""
+    w, h, pl, pr, pt, pb = 330, 190, 42, 12, 28, 34
     vals = [v for v in ys if v is not None]
     if not vals:
         return ""
-    vmax = max(vals) * 1.15 or 1.0
+    top = max(vals)
+    vmax = (top * 1.2) if top > 0 else 1.0
     xmax = max(xs) or 1
 
     def px(x):
@@ -198,88 +200,132 @@ def _chart(title: str, xs: list[int], ys: list[float | None], knee: int | None, 
     def py(v):
         return pt + (h - pt - pb) * (1 - v / vmax)
 
+    grid = []
+    for i in range(5):
+        v = vmax * i / 4
+        y = py(v)
+        grid.append(f'<line x1="{pl}" y1="{y:.1f}" x2="{w - pr}" y2="{y:.1f}" stroke="#d5d9de" stroke-width="1"/>')
+        grid.append(
+            f'<text x="{pl - 5}" y="{y + 3.5:.1f}" font-size="9.5" text-anchor="end" fill="#5a626b">{v:.3g}</text>'
+        )
+    for x in xs:
+        grid.append(
+            f'<line x1="{px(x):.1f}" y1="{pt}" x2="{px(x):.1f}" y2="{h - pb}" stroke="#eceef1" stroke-width="1"/>'
+        )
+        grid.append(
+            f'<text x="{px(x):.1f}" y="{h - pb + 13}" font-size="9.5" text-anchor="middle" fill="#5a626b">{x}</text>'
+        )
     pts = " ".join(f"{px(x):.1f},{py(v):.1f}" for x, v in zip(xs, ys, strict=False) if v is not None)
-    dots = "".join(
-        f'<circle cx="{px(x):.1f}" cy="{py(v):.1f}" r="3.2" fill="{color}"/>'
+    marks = "".join(
+        f'<rect x="{px(x) - 3:.1f}" y="{py(v) - 3:.1f}" width="6" height="6" fill="#fff" stroke="{color}" stroke-width="1.6"/>'
         for x, v in zip(xs, ys, strict=False)
         if v is not None
     )
     knee_line = ""
     if knee is not None:
         knee_line = (
-            f'<line x1="{px(knee):.1f}" y1="{pt}" x2="{px(knee):.1f}" y2="{h - pb}" '
-            'stroke="#dc2626" stroke-dasharray="4 3" stroke-width="1.5"/>'
+            f'<line x1="{px(knee):.1f}" y1="{pt - 6}" x2="{px(knee):.1f}" y2="{h - pb}" stroke="#b3261e" '
+            'stroke-dasharray="5 3" stroke-width="1.4"/>'
         )
-    ticks = "".join(
-        f'<text x="{px(x):.1f}" y="{h - 10}" font-size="10" text-anchor="middle" fill="#64748b">{x}</text>' for x in xs
-    )
     return (
         f'<figure class="chart"><svg viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">'
-        f'<text x="{pl}" y="15" font-size="12" font-weight="600" fill="#0f172a">{escape(title)}</text>'
-        f'<line x1="{pl}" y1="{h - pb}" x2="{w - pr}" y2="{h - pb}" stroke="#cbd5e1"/>'
-        f'<text x="{pl - 6}" y="{pt + 4}" font-size="10" text-anchor="end" fill="#64748b">{vmax / 1.15:.3g}</text>'
-        f'<text x="{pl - 6}" y="{h - pb}" font-size="10" text-anchor="end" fill="#64748b">0</text>'
-        f'{knee_line}<polyline fill="none" stroke="{color}" stroke-width="2.2" points="{pts}"/>{dots}{ticks}'
+        f'<text x="4" y="14" font-size="11" font-weight="600" letter-spacing=".04em" fill="#1b1f24">{escape(title.upper())}</text>'
+        f"{''.join(grid)}"
+        f'<rect x="{pl}" y="{pt}" width="{w - pl - pr}" height="{h - pt - pb}" fill="none" stroke="#1b1f24" stroke-width="1"/>'
+        f'{knee_line}<polyline fill="none" stroke="{color}" stroke-width="1.8" points="{pts}"/>{marks}'
+        f'<text x="{(pl + w - pr) / 2:.0f}" y="{h - 6}" font-size="9.5" text-anchor="middle" fill="#5a626b">{escape(xlabel)}</text>'
         "</svg></figure>"
     )
 
 
 def render_html(report: BenchReport, lang: str = "it") -> str:
+    from cctv_probe.reporting.style import CHART_COLORS, REPORT_CSS, band, doc_number
+
     t = TEXT[lang]
+    it = lang == "it"
     xs = [s.clients for s in report.steps]
     measured = [s if "session refused" not in s.reasons else None for s in report.steps]
 
     def series(attr):
         return [getattr(s, attr) if s is not None else None for s in measured]
 
+    xl = t["clients"]
+    specs = [
+        ("fps", "fps"),
+        ("skipped", "skipped_pct"),
+        ("bitrate", "bitrate_mbps"),
+        ("bpp", "bits_per_pixel"),
+        ("gap", "max_gap_ms"),
+        ("ttff", "ttff_sec"),
+    ]
     charts = "".join(
-        [
-            _chart(t["fps"], xs, series("fps"), report.knee_clients, "#0369a1"),
-            _chart(t["skipped"], xs, series("skipped_pct"), report.knee_clients, "#b45309"),
-            _chart(t["bitrate"], xs, series("bitrate_mbps"), report.knee_clients, "#0f766e"),
-            _chart(t["bpp"], xs, series("bits_per_pixel"), report.knee_clients, "#7c3aed"),
-            _chart(t["gap"], xs, series("max_gap_ms"), report.knee_clients, "#be123c"),
-            _chart(t["ttff"], xs, series("ttff_sec"), report.knee_clients, "#4d7c0f"),
-        ]
+        _chart(t[key], xs, series(attr), report.knee_clients, CHART_COLORS[i], xl)
+        for i, (key, attr) in enumerate(specs)
     )
     rows = []
     for s in report.steps:
-        status = t["ok"] if not s.degraded else t["degraded"] + ": " + "; ".join(_tr_reason(r, lang) for r in s.reasons)
+        status = t["ok"] if not s.degraded else "; ".join(_tr_reason(r, lang) for r in s.reasons)
         label = f"{s.clients}" + (f" ({t['baseline']})" if s.clients == 0 else "")
+        ttff = "-" if s.ttff_sec is None else f"{s.ttff_sec:.2f}"
         rows.append(
-            f'<tr class="{"bad" if s.degraded else ""}"><td>{escape(label)}</td><td>{s.fps:.1f}</td>'
+            f'<tr class="{"bad" if s.degraded else ""}"><td class="l">{escape(label)}</td><td>{s.fps:.1f}</td>'
             f"<td>{s.skipped_pct:.1f}</td><td>{s.bitrate_mbps:.2f}</td><td>{s.bits_per_pixel:.3f}</td>"
-            f"<td>{s.max_gap_ms:.0f}</td><td>{'-' if s.ttff_sec is None else f'{s.ttff_sec:.2f}'}</td>"
-            f"<td>{escape(status)}</td></tr>"
+            f'<td>{s.max_gap_ms:.0f}</td><td>{ttff}</td><td class="txt">{escape(status)}</td></tr>'
         )
-    head = "".join(f"<th>{t[c]}</th>" for c in ("clients", "fps", "skipped", "bitrate", "bpp", "gap", "ttff", "status"))
-    stream = f"{report.codec.upper()} {report.width}×{report.height} · {report.transport.upper()}"
+    cols = ("clients", "fps", "skipped", "bitrate", "bpp", "gap", "ttff", "status")
+    head = "".join(f'<th class="{"l" if c in ("clients", "status") else ""}">{t[c]}</th>' for c in cols)
+
+    if report.knee_clients is not None:
+        tag_cls, tag = (
+            "bad",
+            (f"Degrado a {report.knee_clients} client" if it else f"Degrades at {report.knee_clients} clients"),
+        )
+    elif report.aborted:
+        tag_cls, tag = "warn", ("Prova incompleta" if it else "Incomplete test")
+    else:
+        tag_cls, tag = (
+            "",
+            (f"Regge {report.max_ok_clients}+ client" if it else f"Serves {report.max_ok_clients}+ clients"),
+        )
+
+    fields = [
+        (t["target"], f"<code>{escape(report.target)}</code>", ""),
+        (t["stream"], escape(f"{report.codec.upper()} {report.width}x{report.height} {report.transport.upper()}"), ""),
+        ("Client senza degrado" if it else "Clients without degradation", str(report.max_ok_clients), "ok"),
+        (
+            "Punto di degrado" if it else "Degradation point",
+            "-" if report.knee_clients is None else f"{report.knee_clients} client",
+            "bad" if report.knee_clients else "",
+        ),
+        (
+            "Sessioni accettate" if it else "Sessions accepted",
+            "-" if report.session_limit is None else str(report.session_limit),
+            "",
+        ),
+        (t["step"], f"{report.step_seconds:.0f} s", ""),
+    ]
+    fields_html = "".join(
+        f'<div class="field"><div class="k">{k}</div><div class="v {c}">{v}</div></div>' for k, v, c in fields
+    )
+    when = report.generated_at[:19].replace("T", " ") + " UTC"
+    kind = "Banco prova di carico" if it else "Load bench"
+    docid = ("Rapporto di prova n. " if it else "Test report no. ") + doc_number(report.generated_at)
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cctv-probe bench · {escape(report.target)}</title>
-<style>
-body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f8fafc;color:#0f172a;line-height:1.5}}
-.wrap{{max-width:1040px;margin:0 auto;padding:28px 20px}}
-h1{{font-size:1.35rem;margin:0 0 4px}} .meta{{color:#475569;font-size:.9rem}}
-.verdict{{background:#fff;border:1px solid #e2e8f0;border-left:5px solid {"#dc2626" if report.knee_clients else "#16a34a"};
-border-radius:8px;padding:14px 18px;margin:18px 0;font-size:1.05rem}}
-.charts{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}}
-.chart{{margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px}}
-table{{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;margin-top:18px;font-size:.88rem}}
-th,td{{padding:7px 9px;border-bottom:1px solid #e2e8f0;text-align:right}} th:last-child,td:last-child{{text-align:left}}
-th{{background:#f1f5f9;color:#334155}} tr.bad td{{background:#fef2f2}}
-.note{{color:#475569;font-size:.85rem;margin-top:14px}} footer{{color:#94a3b8;font-size:.8rem;margin-top:24px}}
-@media print{{body{{background:#fff}} .chart,table,.verdict{{break-inside:avoid}}}}
-</style></head><body><div class="wrap">
+<title>CCTV Probe - {escape(kind)} - {escape(report.target)}</title>
+<style>{REPORT_CSS}</style></head><body><div class="sheet">
+{band(kind, docid, when)}
+<div class="content">
 <h1>{escape(t["title"])}</h1>
-<div class="meta">{t["target"]}: <code>{escape(report.target)}</code> · {t["stream"]}: {escape(stream)} ·
-{t["step"]}: {report.step_seconds:.0f} s · {escape(report.generated_at)} UTC</div>
-<div class="verdict">{escape(verdict(report, lang))}</div>
+<div class="fields">{fields_html}</div>
+<div class="outcome"><div class="tag {tag_cls}">{escape(tag)}</div><p>{escape(verdict(report, lang))}</p></div>
+<h2>{"Curve di misura sulla sessione testimone" if it else "Measurements on the witness session"}</h2>
 <div class="charts">{charts}</div>
+<h2>{"Misure per gradino" if it else "Measurements per step"}</h2>
 <table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>
-<p class="note">{t["stop"]}: {escape(_tr_stop(report.stopped_reason, lang))}. {escape(t["note"])}</p>
-<footer>{t["footer"]} v{escape(report.tool_version)}</footer>
-</div></body></html>"""
+<p class="small">{t["stop"]}: {escape(_tr_stop(report.stopped_reason, lang))}. {escape(t["note"])}</p>
+<div class="foot"><span>CCTV Probe v{escape(report.tool_version)} · github.com/dagre76/cctv-probe</span><span>{escape(when)}</span></div>
+</div></div></body></html>"""
 
 
 def export_bench(report: BenchReport, html_path: Path | None, json_path: Path | None, lang: str = "it") -> None:
