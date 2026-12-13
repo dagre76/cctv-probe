@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cctv-probe"
+dynamic = ["version"]
+description = "CLI for CCTV engineers: how many viewers a camera really serves before degrading, and RTSP/MP4 bitstream and SEI audit (demux-only)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "David Greco - Studio Greco Ingegneria" }]
+keywords = ["cctv", "rtsp", "ip-camera", "vms", "nvr", "video-surveillance", "benchmark", "load-test", "h264", "h265", "sei", "signed-video"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Multimedia :: Video",
+    "Topic :: System :: Networking :: Monitoring",
+]
+dependencies = [
+    "av>=12.0.0",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "pydantic>=2.7.0",
+    "jinja2>=3.1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "ruff>=0.4.0"]
+
+[project.urls]
+Homepage = "https://www.studiogrecoingegneria.it/"
+Source = "https://github.com/dagre76/cctv-probe"
+
+[project.scripts]
+cctv-probe = "cctv_probe.cli:app"
+
+[tool.setuptools.dynamic]
+version = { attr = "cctv_probe.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cctv_probe = ["reporting/templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "E501"]

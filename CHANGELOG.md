@@ -1,0 +1,28 @@
+# Changelog
+
+## 0.2.0 — 2026-12-13
+
+First public release.
+
+### New
+- `bench`: how many extra viewers a camera serves before the recording stream degrades. Witness session,
+  one viewer added per step, degradation rules (frame rate, missing frames, bitrate, bits per pixel, pauses,
+  time to image, refused sessions), autostop at the first degradation, HTML/JSON reports in English or Italian.
+- `fakecam`: local RTSP test camera with a session limit and simulated overload, used by the tests.
+- Credentials from `CCTV_USER` / `CCTV_PASSWORD` or `--ask-password`, never on the command line.
+- Container metadata check: files re-muxed with FFmpeg (`Lavf…`) or HandBrake are reported.
+
+### Fixed (from the 0.1.0 prototype)
+- Live frame rate was computed on arrival times; FFmpeg hands over buffered frames in a burst at start, which
+  inflated the rate (34 fps on a 25 fps camera). It is now measured on the camera clock.
+- The start-up burst also produced a false micro-burst peak: the first second of a live capture is now ignored
+  for network statistics.
+- B-frames were reported whenever pts differed from dts. A constant offset is normal in MP4 exports; B-frames
+  are now detected from reordering only.
+- Micro-bursts are reported only for live streams: a file has no network timing.
+- H.265 CRA pictures were counted as IDR, shortening the measured GOP.
+- `Lavf` was searched in SEI, where FFmpeg does not write it; it is now read from the container metadata.
+- FFmpeg's `nobuffer` flag discarded the first frames received during stream analysis.
+
+### Removed
+- `saturate`, replaced by `bench` (safer: it measures the recording stream and stops by itself).
