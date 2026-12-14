@@ -179,7 +179,7 @@ ruff check .
 
 Su Windows non serve Python: scarica `CCTV-Probe-windows.zip` dalla pagina
 [Releases](https://github.com/dagre76/cctv-probe/releases/latest), apri **`CCTV-Probe.exe`**, inserisci IP,
-marca, utente e password e premi *Analizza flusso* o *Avvia banco prova*. Il report si apre nel browser e resta
+marca, utente e password e premi *Analizza flusso* o *Avvia benchmark*. Il report si apre nel browser e resta
 in `Documenti\cctv-probe`. Il pulsante *Usa telecamera di prova* permette di provare tutto senza hardware.
 
 Attenzione: la prova di carico mette apposta sotto sforzo la telecamera. Va eseguita su una telecamera di prova,

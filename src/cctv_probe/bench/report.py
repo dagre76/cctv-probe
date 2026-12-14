@@ -371,7 +371,7 @@ def render_html(report: BenchReport, lang: str = "it") -> str:
         f'<div class="field"><div class="k">{k}</div><div class="v {c}">{v}</div></div>' for k, v, c in fields
     )
     when = report.generated_at[:19].replace("T", " ") + " UTC"
-    kind = "Banco prova di carico" if it else "Load bench"
+    kind = "Benchmark di carico" if it else "Load bench"
     docid = ("Rapporto di prova n. " if it else "Test report no. ") + doc_number(report.generated_at)
     return f"""<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
