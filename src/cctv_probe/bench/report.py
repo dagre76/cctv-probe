@@ -198,7 +198,7 @@ def _tr_stop(text: str, lang: str) -> str:
         return STOP_IT[text]
     if text.startswith("the camera refused session"):
         return text.replace("the camera refused session", "la telecamera ha rifiutato la sessione").replace(
-            "(counting the witness)", "(contando il client di misura)"
+            "(counting the measuring client)", "(contando il client di misura)"
         )
     if text.startswith("witness could not start"):
         return text.replace("witness could not start", "impossibile avviare il client di misura")
