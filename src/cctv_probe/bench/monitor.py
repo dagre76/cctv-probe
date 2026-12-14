@@ -40,6 +40,47 @@ class WindowStats:
     max_gap_ms: float = 0.0
     jitter_ms: float = 0.0
     stalled: bool = False
+    sensor_hz: float | None = None  # set when frames are taken from a faster sensor on a regular cadence
+
+
+def _cadence_interval(deltas: list[float]) -> float | None:
+    """Nominal frame interval when no reference is given (the baseline).
+
+    Normally the median spacing. If no spacing exceeds 2.5x the median, the
+    stream only ever skips single sensor frames on a regular cadence (for
+    example 25 fps taken from a 30 Hz sensor): the mean spacing is then the
+    real frame rate, and using the median would report phantom losses.
+    """
+    if not deltas:
+        return None
+    med = statistics.median(deltas)
+    if med > 0 and max(deltas) <= 2.5 * med:
+        return statistics.mean(deltas)
+    return med
+
+
+def _sensor_rate(deltas: list[float]) -> float | None:
+    """Sensor rate when the stream drops single sensor frames on a regular cadence.
+
+    Example: 25 fps from a 30 Hz sensor gives spacings of 33 ms and 67 ms
+    (one long gap every 5 frames). Motion is then slightly uneven; on 50 Hz
+    mains the capture mode should be 50/25 Hz. Returns None for an even stream.
+    """
+    if len(deltas) < 20:
+        return None
+    short = statistics.median(deltas)
+    if short <= 0:
+        return None
+    longs = [d for d in deltas if 1.6 * short < d < 2.4 * short]
+    others = [d for d in deltas if d >= 2.4 * short]
+    frac = len(longs) / len(deltas)
+    if others or not 0.05 <= frac <= 0.5:
+        return None
+    hz = 1.0 / short
+    for nominal in (30.0, 60.0, 25.0, 50.0):
+        if abs(hz - nominal) / nominal < 0.04:
+            return nominal
+    return round(hz, 1)
 
 
 def window_stats(
@@ -70,12 +111,19 @@ def window_stats(
 
     pts = sorted(e.pts_sec for e in ev)
     deltas = [b - a for a, b in zip(pts, pts[1:], strict=False) if b > a]
-    interval = frame_interval or (statistics.median(deltas) if deltas else None)
-    if interval and interval > 0:
-        skipped = sum(max(0, round(d / interval) - 1) for d in deltas)
+    interval = frame_interval or _cadence_interval(deltas)
+    if interval and interval > 0 and len(pts) >= 2:
+        # Frames the camera should have produced over the covered camera time,
+        # minus those received. Counting over the whole span (instead of gap by
+        # gap) keeps a regular decimation cadence from looking like losses: a
+        # sensor running at 30 Hz that streams 25 fps has timestamps spaced
+        # 33,33,33,33,67 ms, which is 25 fps with nothing missing.
+        expected = round((pts[-1] - pts[0]) / interval) + 1
+        skipped = max(0, expected - len(pts))
         st.skipped_frames = int(skipped)
-        expected = len(ev) + skipped
         st.skipped_pct = round(100.0 * skipped / expected, 2) if expected else 0.0
+
+    st.sensor_hz = _sensor_rate(deltas)
 
     arr = [e.arrival for e in ev]
     gaps = [b - a for a, b in zip(arr, arr[1:], strict=False)]

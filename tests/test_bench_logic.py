@@ -77,3 +77,20 @@ def test_verdict_and_html():
     assert "regge 1 client" in verdict(rep, "it")
     html = render_html(rep, "it")
     assert "<svg" in html and "Degrado" in html and "<script" not in html
+
+
+def test_decimation_cadence_is_not_missing_frames():
+    # 30 Hz sensor, 25 fps stream: drop 1 sensor frame in 6 (Axis in 60 Hz mode).
+    ev, k, t = [], 0, 0.0
+    while t < 10.0:
+        if k % 6 != 5:
+            ev.append(FrameEvent(arrival=t, pts_sec=t, size=1000, key=(len(ev) % 25 == 0)))
+        k += 1
+        t = k / 30
+    base = window_stats(ev, 0.0, 10.0, None, 640, 360)
+    assert 24.5 <= base.fps <= 25.5 and base.skipped_pct < 1
+    step = window_stats(ev, 0.0, 10.0, 1 / base.fps, 640, 360)
+    assert step.skipped_pct < 1
+    assert base.sensor_hz == 30.0
+    even = window_stats(_events(250), 0.0, 10.0, None, 640, 360)
+    assert even.sensor_hz is None

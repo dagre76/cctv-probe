@@ -417,10 +417,11 @@ class App:
 
             tag = "OK" if not s.degraded else "; ".join(_tr_reason(r, self.lang) for r in s.reasons)
             ttff = "-" if s.ttff_sec is None else f"{s.ttff_sec:.2f} s"
+            miss = "persi" if self.lang == "it" else "lost"
             self.q.put(
                 (
                     "log",
-                    f"  +{s.clients} client · {s.fps:5.1f} fps · {s.skipped_pct:4.1f}% · "
+                    f"  +{s.clients} client · {s.fps:5.1f} fps · {miss} {s.skipped_pct:4.1f}% · "
                     f"{s.bitrate_mbps:5.2f} Mbps · bpp {s.bits_per_pixel:.3f} · {ttff} → {tag}",
                 )
             )

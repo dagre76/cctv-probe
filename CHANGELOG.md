@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.2 — 2026-12-14
+
+### Fixed
+- Missing frames are now counted over the whole camera time span. A camera that takes 25 fps from a 30 Hz
+  sensor (timestamps 33/33/33/33/67 ms) was reported with a constant 16.6 % of missing frames; it now shows 0 %.
+  Found on an Axis P3374-V in 60 Hz capture mode.
+
+### New
+- The bench notes when the sensor runs faster than the stream and frames are dropped on a regular cadence
+  (slightly uneven motion), and suggests the 50/25 Hz capture mode on 50 Hz mains.
+- "Witness" renamed to "measuring client" in reports and README; the verdict states the total number of
+  simultaneous streams. The window app labels the missing-frames column.
+
 ## 0.3.1 — 2026-12-13
 
 ### New
