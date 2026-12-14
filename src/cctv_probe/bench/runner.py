@@ -201,7 +201,7 @@ def run_bench(
                 report.steps.append(step)
                 if on_step:
                     on_step(step)
-                report.stopped_reason = f"the camera refused session {k + 1} (counting the witness)"
+                report.stopped_reason = f"the camera refused session {k + 1} (counting the measuring client)"
                 log.warning("client %d refused: %s", k, client.error or "no image")
                 break
 
@@ -252,7 +252,9 @@ def run_bench(
                 report.stopped_reason = "witness session lost"
                 break
             if probe_refused and not step.degraded:
-                report.stopped_reason = f"the camera refused session {step.sessions + 1} (counting the witness)"
+                report.stopped_reason = (
+                    f"the camera refused session {step.sessions + 1} (counting the measuring client)"
+                )
                 log.warning("camera refused session %d: session limit", step.sessions + 1)
                 break
         else:
