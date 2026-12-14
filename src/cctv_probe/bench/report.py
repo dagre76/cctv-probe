@@ -336,6 +336,15 @@ def render_html(report: BenchReport, lang: str = "it") -> str:
         )
     elif report.aborted:
         tag_cls, tag = "warn", ("Prova incompleta" if it else "Incomplete test")
+    elif report.session_limit:
+        tag_cls, tag = (
+            "warn",
+            (
+                f"Limite: {report.session_limit} sessioni, nessun degrado"
+                if it
+                else f"Limit: {report.session_limit} sessions, no degradation"
+            ),
+        )
     else:
         tag_cls, tag = (
             "",
