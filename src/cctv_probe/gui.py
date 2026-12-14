@@ -58,7 +58,7 @@ T = {
         "audit_box": "Analisi del flusso (non disturba la telecamera)",
         "seconds": "Durata (s)",
         "audit_btn": "Analizza flusso",
-        "bench_box": "Banco prova: quanti client regge",
+        "bench_box": "Benchmark: quanti client regge",
         "max_clients": "Client massimi",
         "start_clients": "Client iniziali",
         "auth_hint": "→ La telecamera ha rifiutato l'accesso (401): utente o password errati, oppure la marca scelta non è quella giusta e il percorso RTSP è sbagliato.",
@@ -68,7 +68,7 @@ T = {
         "close": "Chiudi",
         "results_hint": "Per ogni gradino: fps · fotogrammi persi · bitrate · bpp · tempo all'immagine → esito",
         "step": "Secondi per gradino",
-        "bench_btn": "Avvia banco prova",
+        "bench_btn": "Avvia benchmark",
         "test_cam": "Usa telecamera di prova",
         "stop": "Ferma",
         "open_folder": "Apri cartella report",
@@ -77,7 +77,7 @@ T = {
         "ready": "Pronto. Inserisci l'indirizzo della telecamera.",
         "need_url": "Inserisci l'indirizzo IP o l'indirizzo RTSP della telecamera.",
         "bench_warn": (
-            "Il banco prova mette apposta sotto sforzo la telecamera.\n\n"
+            "Il benchmark mette apposta sotto sforzo la telecamera.\n\n"
             "Mentre è in corso la registrazione sull'NVR può perdere qualità o fotogrammi. "
             "Usalo su una telecamera di prova, prima della consegna o in una finestra di manutenzione.\n\n"
             "La prova si ferma da sola al primo degrado e chiude tutte le sessioni che apre.\n\nAvviare?"
@@ -154,7 +154,7 @@ HELP = {
         "credentials": "Utente e password della telecamera.\n\nNon vengono salvati da nessuna parte: nei report e nel registro l'indirizzo compare sempre come rtsp://***:***@...",
         "transport": "TCP (consigliato): il video viaggia dentro la connessione RTSP e in rete non si perde nulla, quindi ogni fotogramma perso è della telecamera.\n\nUDP: come fanno alcuni NVR. I pacchetti persi in rete si confondono con i difetti della telecamera.",
         "audit": "ANALISI DEL FLUSSO\n\nIl programma si collega una sola volta e ascolta il flusso per i secondi indicati. Misura: fps reali, GOP (ogni quanti fotogrammi arriva un fotogramma chiave), B-frame, bitrate e picchi, messaggi SEI, firma digitale Axis, segni di ricodifica.\n\nNon mette sotto sforzo la telecamera: è come un normale spettatore.",
-        "bench": "BANCO PROVA DI CARICO\n\nMisura quanti client contemporanei (NVR, VMS, app, analisi video) la telecamera regge prima che il flusso peggiori.\n\nIl programma apre prima il CLIENT DI MISURA: una connessione che resta aperta per tutta la prova e fa la parte dell'NVR. Tutte le misure si fanno su di lui. Poi aggiunge un client alla volta: gli altri client servono solo a caricare la telecamera.\n\nLa prova si ferma da sola al primo degrado e chiude tutte le connessioni. Il conteggio non include eventuali NVR o VMS già collegati.",
+        "bench": "BENCHMARK DI CARICO\n\nMisura quanti client contemporanei (NVR, VMS, app, analisi video) la telecamera regge prima che il flusso peggiori.\n\nIl programma apre prima il CLIENT DI MISURA: una connessione che resta aperta per tutta la prova e fa la parte dell'NVR. Tutte le misure si fanno su di lui. Poi aggiunge un client alla volta: gli altri client servono solo a caricare la telecamera.\n\nLa prova si ferma da sola al primo degrado e chiude tutte le connessioni. Il conteggio non include eventuali NVR o VMS già collegati.",
         "start_clients": "Quanti client aprire subito, tutti insieme, prima della prima misura.\n\nCon 1 la prova sale un client alla volta da zero. Se sai già che la telecamera regge per esempio 10 client, metti 10: la prova parte da lì e arriva prima alla zona critica.",
         "max_clients": "Quanti client aggiungere al massimo, oltre al client di misura (limite 64).\n\nMettilo un po' sopra il valore che ti aspetti, così vedi anche il punto in cui la telecamera cede.",
         "step": "Per quanti secondi misurare a ogni gradino, cioè dopo ogni client aggiunto.\n\nPiù lungo: misura più stabile, prova più lunga. 5 secondi bastano per fps, fotogrammi persi e pause; per il bitrate meglio 10-15.",

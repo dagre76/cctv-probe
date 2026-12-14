@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6 — 2026-12-14
+
+- Italian wording: the load test is called "benchmark" (was "banco prova") in the window, the reports and the README.
+
 ## 0.3.5 — 2026-12-14
 
 - Bench report: the outcome tag says "Limit: N sessions, no degradation" when the camera reaches its session
