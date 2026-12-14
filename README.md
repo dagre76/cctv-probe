@@ -79,9 +79,9 @@ cctv-probe bench rtsp://192.168.1.50/stream1 --max-clients 8 --html bench.html -
 
 How it works:
 
-1. A **witness** session opens first and plays the part of the recorder. It is measured for the whole test.
-2. The tool measures a **baseline** with the witness alone.
-3. It adds **one viewer at a time**. After each one it measures the witness again for `--step` seconds
+1. A **measuring client** opens first and plays the part of the recorder. It is measured for the whole test.
+2. The tool measures a **baseline** with the measuring client alone.
+3. It adds **one viewer at a time**. After each one it measures the measuring client again for `--step` seconds
    (default 15) and opens a short extra session to time how long a new viewer waits for a picture.
 4. A step counts as **degraded** when, compared with the baseline:
 
@@ -169,7 +169,7 @@ ruff check .
 `cctv-probe` risponde a due domande che le schede tecniche non chiariscono:
 
 * **`bench`**: quanti client (VMS, app, analisi video) regge davvero una telecamera prima che il flusso che va
-  al registratore perda fotogrammi, qualità o reattività, e come degrada. Una sessione "testimone" fa la parte
+  al registratore perda fotogrammi, qualità o reattività, e come degrada. Un "client di misura" fa la parte
   dell'NVR; il programma aggiunge un client alla volta e si **ferma da solo al primo degrado**. Report in italiano
   con `--lang it`.
 * **`audit`**: cosa contiene davvero il flusso o la clip esportata: fps e GOP reali, B-frame, bitrate e

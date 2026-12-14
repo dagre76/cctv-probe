@@ -48,6 +48,7 @@ class BenchStep(BaseModel):
     degraded: bool = False
     reasons: list[str] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
+    sensor_hz: float | None = None
 
 
 class BenchReport(BaseModel):
@@ -105,6 +106,7 @@ def _to_step(clients: int, ws: WindowStats) -> BenchStep:
         gop_frames=ws.gop_frames,
         max_gap_ms=ws.max_gap_ms,
         jitter_ms=ws.jitter_ms,
+        sensor_hz=ws.sensor_hz,
     )
 
 
