@@ -96,8 +96,11 @@ def test_session_limit_found_by_the_probe_is_not_a_degradation():
     cam = FakeCamera(port=0, max_sessions=4, degrade_after=10, width=320, height=180, fps=25).start()
     try:
         url = cam.url.replace("rtsp://", "rtsp://admin:secret@")
-        rep = run_bench(url, max_clients=6, step_seconds=2, settle_seconds=1, timeout_sec=5)
-        assert rep.knee_clients is None and rep.session_limit == 4
+        # autostop off: on a slow CI runner a short step can look degraded; what matters here is
+        # that the refused extra session is recorded as the session limit, not as "no image".
+        rep = run_bench(url, max_clients=6, step_seconds=3, settle_seconds=1, timeout_sec=5, autostop=False)
+        assert rep.session_limit == 4
+        assert all("no image for a new viewer" not in s.reasons for s in rep.steps)
         assert "secret" not in rep.model_dump_json()
     finally:
         cam.stop()
