@@ -67,6 +67,14 @@ def version() -> None:
     console.print(f"cctv-probe {__version__}")
 
 
+@app.command()
+def licenses(lang: str = typer.Option("en", "--lang", help="en or it.")) -> None:
+    """Licence of cctv-probe and of the third-party components it uses."""
+    from cctv_probe.notices import notices
+
+    typer.echo(notices("it" if lang.lower().startswith("it") else "en"))
+
+
 # --------------------------------------------------------------------------- bench
 
 
@@ -74,6 +82,9 @@ def version() -> None:
 def bench(
     url: str = typer.Argument(..., help="RTSP URL of the camera stream. Leave credentials out: see --user."),
     max_clients: int = typer.Option(8, "--max-clients", "-n", help="Maximum extra viewers to add (hard cap 32)."),
+    start_clients: int = typer.Option(
+        1, "--start", help="Open this many viewers at once before the first measured step (fast ramp)."
+    ),
     step_seconds: float = typer.Option(15.0, "--step", help="Seconds measured at each step."),
     settle_seconds: float = typer.Option(3.0, "--settle", help="Seconds to wait after adding a viewer."),
     transport: str = typer.Option("tcp", "--transport", "-t", help="tcp (default) or udp."),
@@ -93,7 +104,8 @@ def bench(
     lang = "it" if lang.lower().startswith("it") else "en"
     full_url = _with_auth(url, user, ask_password)
     n = max(1, min(max_clients, HARD_MAX_CLIENTS))
-    est = (n + 1) * (step_seconds + settle_seconds + 2)
+    start_clients = max(1, min(start_clients, n))
+    est = (n - start_clients + 2) * (step_seconds + settle_seconds + 2)
     console.print(
         Panel(
             f"Camera: [bold]{mask_url(full_url)}[/bold]\n"
@@ -124,6 +136,7 @@ def bench(
     report = run_bench(
         full_url,
         max_clients=n,
+        start_clients=start_clients,
         step_seconds=step_seconds,
         settle_seconds=settle_seconds,
         transport=transport,

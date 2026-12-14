@@ -83,6 +83,8 @@ How it works:
 2. The tool measures a **baseline** with the measuring client alone.
 3. It adds **one viewer at a time**. After each one it measures the measuring client again for `--step` seconds
    (default 15) and opens a short extra session to time how long a new viewer waits for a picture.
+   With `--start N` the first N viewers are opened together and measuring starts there (fast ramp: if you
+   expect saturation around 15 clients, `--start 10 --max-clients 20 --step 5` takes about two minutes).
 4. A step counts as **degraded** when, compared with the baseline:
 
    | Signal | Threshold | What it means |

@@ -104,6 +104,12 @@ def verdict(report: BenchReport, lang: str = "it") -> str:
                 f"degrades: {why}."
             )
         )
+    if report.start_clients > 1:
+        parts.append(
+            f"Partenza rapida: i primi {report.start_clients} client sono stati aperti insieme."
+            if it
+            else f"Fast ramp: the first {report.start_clients} clients were opened together."
+        )
     if base and base.sensor_hz and base.fps:
         parts.append(
             (

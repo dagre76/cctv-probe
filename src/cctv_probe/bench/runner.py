@@ -62,6 +62,7 @@ class BenchReport(BaseModel):
     height: int = 0
     step_seconds: float = 0.0
     max_clients: int = 0
+    start_clients: int = 1
     thresholds: Thresholds = Field(default_factory=Thresholds)
     steps: list[BenchStep] = Field(default_factory=list)
     knee_clients: int | None = None  # first step where the witness degraded
@@ -122,6 +123,7 @@ def run_bench(
     url: str,
     max_clients: int = 8,
     step_seconds: float = 15.0,
+    start_clients: int = 1,
     settle_seconds: float = 3.0,
     transport: str = "tcp",
     timeout_sec: float = 10.0,
@@ -134,16 +136,23 @@ def run_bench(
     """Run the ramp. All sessions opened here are closed before returning."""
     th = thresholds or Thresholds()
     max_clients = max(1, min(max_clients, HARD_MAX_CLIENTS))
+    start_clients = max(1, min(start_clients, max_clients))
     report = BenchReport(
-        target=mask_url(url), transport=transport, step_seconds=step_seconds, max_clients=max_clients, thresholds=th
+        target=mask_url(url),
+        transport=transport,
+        step_seconds=step_seconds,
+        max_clients=max_clients,
+        start_clients=start_clients,
+        thresholds=th,
     )
 
     witness = Witness(url, transport=transport, timeout_sec=timeout_sec)
     clients: list[LoadClient] = []
     log.info(
-        "bench start: %s transport=%s max_clients=%d step=%ss settle=%ss autostop=%s",
+        "bench start: %s transport=%s start_clients=%d max_clients=%d step=%ss settle=%ss autostop=%s",
         mask_url(url),
         transport,
+        start_clients,
         max_clients,
         step_seconds,
         settle_seconds,
@@ -195,6 +204,9 @@ def run_bench(
                 report.stopped_reason = f"the camera refused session {k + 1} (counting the witness)"
                 log.warning("client %d refused: %s", k, client.error or "no image")
                 break
+
+            if k < start_clients:
+                continue  # open the first clients together; measuring starts at start_clients
 
             sleep(settle_seconds)
             t0 = time.monotonic()

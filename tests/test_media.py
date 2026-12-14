@@ -80,3 +80,13 @@ def test_bench_finds_the_knee_and_cleans_up(camera):
     while camera.playing_count() and time.monotonic() < deadline:
         time.sleep(0.1)
     assert camera.playing_count() == 0
+
+
+def test_bench_fast_ramp_skips_early_steps(camera):
+    deadline = time.monotonic() + 5
+    while camera.playing_count() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    rep = run_bench(camera.url, max_clients=4, start_clients=2, step_seconds=3, settle_seconds=1, timeout_sec=5)
+    assert not rep.aborted and rep.start_clients == 2
+    assert [s.clients for s in rep.steps][:2] == [0, 2]
+    assert rep.knee_clients == 2
