@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.3 — 2026-12-14
+
+### New
+- **Fast ramp**: *Start clients* in the window, `--start N` on the command line. The first N clients are opened
+  together and measuring starts there, so a camera expected to saturate around 15 clients is tested in minutes.
+- Window app: language selector (Italiano / English, remembered), a **?** next to every field and test with a
+  short explanation (measuring client, steps, lost frames, bpp, degradation thresholds), and an
+  *About and licences* window.
+- Licences: `cctv-probe licenses` lists the MIT licence of the program and every third-party component with its
+  licence (PyAV, FFmpeg, Python, Tcl/Tk, Rich, Pydantic, Jinja2...). The Windows zip now includes
+  `THIRD-PARTY-LICENSES.txt` with the full licence texts.
+
 ## 0.3.2 — 2026-12-14
 
 ### Fixed
