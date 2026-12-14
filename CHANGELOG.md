@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5 — 2026-12-14
+
+- Bench report: the outcome tag says "Limit: N sessions, no degradation" when the camera reaches its session
+  limit; stop reasons speak of the measuring client. Example report in the README from a real Axis test.
+
 ## 0.3.4 — 2026-12-14
 
 ### Security
