@@ -90,3 +90,14 @@ def test_bench_fast_ramp_skips_early_steps(camera):
     assert not rep.aborted and rep.start_clients == 2
     assert [s.clients for s in rep.steps][:2] == [0, 2]
     assert rep.knee_clients == 2
+
+
+def test_session_limit_found_by_the_probe_is_not_a_degradation():
+    cam = FakeCamera(port=0, max_sessions=4, degrade_after=10, width=320, height=180, fps=25).start()
+    try:
+        url = cam.url.replace("rtsp://", "rtsp://admin:secret@")
+        rep = run_bench(url, max_clients=6, step_seconds=2, settle_seconds=1, timeout_sec=5)
+        assert rep.knee_clients is None and rep.session_limit == 4
+        assert "secret" not in rep.model_dump_json()
+    finally:
+        cam.stop()

@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from cctv_probe.bench.monitor import LoadClient, WindowStats, Witness, measure_ttff
 from cctv_probe.ingest.reader import mask_url
 
-HARD_MAX_CLIENTS = 32
+HARD_MAX_CLIENTS = 64
 log = logging.getLogger("cctv_probe.bench")
 
 
@@ -219,12 +219,18 @@ def run_bench(
             if alive:
                 step.load_min_fps = round(min(c.fps_since_mark() for c in alive), 2)
             step.errors += [f"client {c.index}: {c.error}" for c in clients if c.error]
+            probe_refused = False
             if measure_time_to_image:
                 step.ttff_sec, err = measure_ttff(url, transport, timeout_sec)
                 if err:
                     step.errors.append(f"time-to-image probe: {err}")
                     step.ttff_sec = None
-                    step.reasons.append("no image for a new viewer")
+                    if err.startswith("session refused"):
+                        # The stream is fine but the camera accepts no more sessions: a limit, not a degradation.
+                        probe_refused = True
+                        report.session_limit = step.sessions
+                    else:
+                        step.reasons.append("no image for a new viewer")
             if witness.error:
                 step.reasons.append(f"witness lost: {witness.error}")
             if ws.stalled:
@@ -244,6 +250,10 @@ def run_bench(
                     break
             if witness.error:
                 report.stopped_reason = "witness session lost"
+                break
+            if probe_refused and not step.degraded:
+                report.stopped_reason = f"the camera refused session {step.sessions + 1} (counting the witness)"
+                log.warning("camera refused session %d: session limit", step.sessions + 1)
                 break
         else:
             report.stopped_reason = "maximum number of clients reached"

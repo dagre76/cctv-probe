@@ -35,3 +35,14 @@ def test_setup_logging_writes_file(tmp_path, monkeypatch):
         logging.getLogger("cctv_probe").removeHandler(h)
         h.close()
     monkeypatch.setattr(diagnostics, "_configured", None)
+
+
+def test_reports_never_contain_passwords(tmp_path):
+    from cctv_probe.bench.report import export_bench
+    from cctv_probe.bench.runner import BenchReport, BenchStep
+
+    rep = BenchReport(target="rtsp://***:***@10.0.0.1/s", transport="tcp", step_seconds=5, max_clients=2)
+    rep.steps.append(BenchStep(clients=0, sessions=1, errors=["probe: 'rtsp://root:matrix@10.0.0.1/s'"]))
+    export_bench(rep, tmp_path / "b.html", tmp_path / "b.json", "it")
+    for f in ("b.html", "b.json"):
+        assert "matrix" not in (tmp_path / f).read_text(encoding="utf-8")

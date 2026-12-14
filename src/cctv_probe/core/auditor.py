@@ -43,6 +43,7 @@ class BitstreamAccumulator:
         self.last_ts: float | None = None
         self._first_arrival: float | None = None
         self.untimed_frames = 0
+        self.media_times: list[float] = []  # camera clock of each timed packet, for the sensor cadence
         self.warmup_sec = 1.0 if is_live else 0.0  # FFmpeg hands over probed frames in a burst at start
 
         self.bytes_total = 0
@@ -100,6 +101,8 @@ class BitstreamAccumulator:
 
         # Bucket for 1-second FPS stability (camera clock)
         if timed:
+            if not in_warmup:
+                self.media_times.append(media)
             sec_idx = int(max(0.0, media - self.first_ts))
             self.fps_1s_buckets[sec_idx] += 1
         else:
@@ -271,6 +274,29 @@ class BitstreamAccumulator:
             warnings.append(
                 f"Long GOP interval ({gop_sec_avg:.2f}s avg): slows VMS seeking and increases packet-loss blast radius."
             )
+        if gop_sec_avg and gop_sec_avg < 0.5 and gop_avg < 10 and self.i_frames_total >= 3:
+            warnings.append(
+                f"Very short GOP: a key frame every {gop_avg:.0f} frames ({gop_sec_avg:.2f}s). Key frames take most "
+                "of the bandwidth and storage; 1-2 s (25-50 frames at 25 fps) is the usual setting."
+            )
+        p_avg_bytes = (sum(self.p_frame_bytes) / len(self.p_frame_bytes)) if self.p_frame_bytes else None
+        if p_avg_bytes is not None and len(self.p_frame_bytes) >= 20 and p_avg_bytes < 100:
+            warnings.append(
+                f"Inter frames are almost empty ({p_avg_bytes:.0f} bytes on average): the picture does not change "
+                "at all. Lens covered, very dark scene, uniform or grey image, or frozen encoder: check the live view."
+            )
+        if self.is_live and len(self.media_times) >= 21:
+            from cctv_probe.bench.monitor import _sensor_rate
+
+            times = sorted(self.media_times)
+            deltas = [b - a for a, b in zip(times, times[1:], strict=False) if b > a]
+            hz = _sensor_rate(deltas)
+            if hz and fps_avg and abs(hz - fps_avg) > 1:
+                warnings.append(
+                    f"Uneven frame cadence: the sensor runs at {hz:g} Hz and the camera gets {fps_avg:.0f} fps by "
+                    "dropping frames on a regular cadence (slightly jerky motion). On 50 Hz mains set the capture "
+                    "mode to 50/25 Hz."
+                )
         if self.reencoding_signatures:
             sigs = ", ".join(sorted(self.reencoding_signatures))
             if self.is_live:

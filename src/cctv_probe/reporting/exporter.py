@@ -4,6 +4,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
 
+from cctv_probe.diagnostics import mask_secrets
 from cctv_probe.models import AuditReport
 
 
@@ -23,7 +24,7 @@ TEMPLATE_DIR = _get_template_dir()
 
 def export_json(report: AuditReport, output_path: Path) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    output_path.write_text(mask_secrets(report.model_dump_json(indent=2)), encoding="utf-8")
 
 
 def _build_svg_polyline(values: list[float], width: int = 600, height: int = 160) -> tuple[str, float]:
@@ -63,4 +64,4 @@ def export_html(report: AuditReport, output_path: Path) -> None:
         when=when,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(html, encoding="utf-8")
+    output_path.write_text(mask_secrets(html), encoding="utf-8")

@@ -9,6 +9,7 @@ from rich.console import Console
 from rich.table import Table
 
 from cctv_probe.bench.runner import BenchReport, BenchStep
+from cctv_probe.diagnostics import mask_secrets
 
 TEXT = {
     "it": {
@@ -79,6 +80,14 @@ def verdict(report: BenchReport, lang: str = "it") -> str:
             if it
             else f"No degradation with {ok_n + 1} simultaneous streams ({ok_n} added clients + 1 measuring client)."
         )
+        if report.session_limit:
+            parts.append(
+                f"La telecamera rifiuta la sessione n. {report.session_limit + 1}: il limite è di "
+                f"{report.session_limit} sessioni contemporanee, prima che la qualità del flusso cali."
+                if it
+                else f"The camera refuses session #{report.session_limit + 1}: the limit is "
+                f"{report.session_limit} simultaneous sessions, reached before stream quality drops."
+            )
     elif "session refused" in knee.reasons:
         parts.append(
             (
@@ -104,11 +113,36 @@ def verdict(report: BenchReport, lang: str = "it") -> str:
                 f"degrades: {why}."
             )
         )
+    last = report.steps[-1] if report.steps else None
+    if last and last.bitrate_mbps and last.sessions:
+        total = last.bitrate_mbps * (last.sessions + 1)
+        if total > 300:
+            parts.append(
+                f"Attenzione: all'ultimo gradino passavano circa {total:.0f} Mbps verso questo PC. Oltre i 300-400 Mbps "
+                "il limite può essere la rete (switch, Wi-Fi, scheda di rete) o il PC, non la telecamera: "
+                "collega il PC via cavo a 1 Gbit vicino alla telecamera."
+                if it
+                else f"Caution: about {total:.0f} Mbps were flowing to this PC at the last step. Above 300-400 Mbps "
+                "the limit can be the network (switch, Wi-Fi, network card) or the PC, not the camera: "
+                "connect the PC by 1 Gbit cable close to the camera."
+            )
     if report.start_clients > 1:
         parts.append(
             f"Partenza rapida: i primi {report.start_clients} client sono stati aperti insieme."
             if it
             else f"Fast ramp: the first {report.start_clients} clients were opened together."
+        )
+    if base and base.bits_per_pixel and base.bits_per_pixel < 0.03:
+        parts.append(
+            (
+                f"Attenzione: flusso molto leggero ({base.bitrate_mbps:.2f} Mbps, {base.bits_per_pixel:.3f} bit per pixel). "
+                "Scena ferma, buia o coperta: con una scena viva la telecamera lavora di più e il risultato può essere peggiore."
+            )
+            if it
+            else (
+                f"Caution: very light stream ({base.bitrate_mbps:.2f} Mbps, {base.bits_per_pixel:.3f} bits per pixel). "
+                "Still, dark or covered scene: with a live scene the camera works harder and the result may be worse."
+            )
         )
     if base and base.sensor_hz and base.fps:
         parts.append(
@@ -351,7 +385,7 @@ def render_html(report: BenchReport, lang: str = "it") -> str:
 def export_bench(report: BenchReport, html_path: Path | None, json_path: Path | None, lang: str = "it") -> None:
     if json_path:
         json_path.parent.mkdir(parents=True, exist_ok=True)
-        json_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        json_path.write_text(mask_secrets(report.model_dump_json(indent=2)), encoding="utf-8")
     if html_path:
         html_path.parent.mkdir(parents=True, exist_ok=True)
-        html_path.write_text(render_html(report, lang), encoding="utf-8")
+        html_path.write_text(mask_secrets(render_html(report, lang)), encoding="utf-8")
