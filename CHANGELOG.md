@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.4 — 2026-12-14
+
+### Security
+- An RTSP error message from FFmpeg could carry the camera address with user and password into the JSON and
+  HTML bench reports. Every report, error and window message is now masked (`rtsp://***:***@...`) before it is
+  written. If you ran 0.3.3, do not share bench reports that contain errors, and consider changing the password.
+
+### Fixed
+- A camera that refuses one more session (RTSP 4xx/5xx) while the recorded stream is fine has reached its
+  **session limit**: it is now reported as such (e.g. "limit of 20 simultaneous sessions"), not as a degradation.
+  Found on an Axis P3374-V, which serves 20 sessions without any loss and refuses the 21st.
+
+### New
+- Up to 64 clients (was 32). The bench warns when the total traffic to the PC exceeds about 300 Mbps, since the
+  limit may then be the network or the PC rather than the camera.
+- Stream audit warnings: very short GOP, almost empty inter frames (lens covered, dark or uniform picture),
+  uneven cadence from a 30 Hz sensor at 25 fps with the advice to use the 50/25 Hz capture mode.
+- Bench: a note when the stream is very light (still or covered scene), since the camera then works less than
+  in real use.
+- Clear message for RTSP 401: wrong credentials, or wrong brand and stream path.
+
 ## 0.3.3 — 2026-12-14
 
 ### New

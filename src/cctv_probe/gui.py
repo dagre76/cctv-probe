@@ -25,7 +25,7 @@ from tkinter import messagebox, scrolledtext, ttk
 from rich.console import Console
 
 from cctv_probe import __version__
-from cctv_probe.diagnostics import log_path, reports_dir, setup_logging
+from cctv_probe.diagnostics import log_path, mask_secrets, reports_dir, setup_logging
 from cctv_probe.ingest.reader import apply_credentials, mask_url
 
 log = logging.getLogger("cctv_probe.gui")
@@ -61,6 +61,7 @@ T = {
         "bench_box": "Banco prova: quanti client regge",
         "max_clients": "Client massimi",
         "start_clients": "Client iniziali",
+        "auth_hint": "→ La telecamera ha rifiutato l'accesso (401): utente o password errati, oppure la marca scelta non è quella giusta e il percorso RTSP è sbagliato.",
         "intro": "Prove di flusso e di carico per telecamere IP (RTSP)",
         "about": "Informazioni e licenze",
         "full_licences": "Testi completi delle licenze",
@@ -109,6 +110,7 @@ T = {
         "bench_box": "Load bench: how many clients it serves",
         "max_clients": "Max clients",
         "start_clients": "Start clients",
+        "auth_hint": "→ The camera refused access (401): wrong user or password, or the brand chosen is not the right one and the RTSP path is wrong.",
         "intro": "Stream and load tests for IP cameras (RTSP)",
         "about": "About and licences",
         "full_licences": "Full licence texts",
@@ -154,7 +156,7 @@ HELP = {
         "audit": "ANALISI DEL FLUSSO\n\nIl programma si collega una sola volta e ascolta il flusso per i secondi indicati. Misura: fps reali, GOP (ogni quanti fotogrammi arriva un fotogramma chiave), B-frame, bitrate e picchi, messaggi SEI, firma digitale Axis, segni di ricodifica.\n\nNon mette sotto sforzo la telecamera: è come un normale spettatore.",
         "bench": "BANCO PROVA DI CARICO\n\nMisura quanti client contemporanei (NVR, VMS, app, analisi video) la telecamera regge prima che il flusso peggiori.\n\nIl programma apre prima il CLIENT DI MISURA: una connessione che resta aperta per tutta la prova e fa la parte dell'NVR. Tutte le misure si fanno su di lui. Poi aggiunge un client alla volta: gli altri client servono solo a caricare la telecamera.\n\nLa prova si ferma da sola al primo degrado e chiude tutte le connessioni. Il conteggio non include eventuali NVR o VMS già collegati.",
         "start_clients": "Quanti client aprire subito, tutti insieme, prima della prima misura.\n\nCon 1 la prova sale un client alla volta da zero. Se sai già che la telecamera regge per esempio 10 client, metti 10: la prova parte da lì e arriva prima alla zona critica.",
-        "max_clients": "Quanti client aggiungere al massimo, oltre al client di misura (limite 32).\n\nMettilo un po' sopra il valore che ti aspetti, così vedi anche il punto in cui la telecamera cede.",
+        "max_clients": "Quanti client aggiungere al massimo, oltre al client di misura (limite 64).\n\nMettilo un po' sopra il valore che ti aspetti, così vedi anche il punto in cui la telecamera cede.",
         "step": "Per quanti secondi misurare a ogni gradino, cioè dopo ogni client aggiunto.\n\nPiù lungo: misura più stabile, prova più lunga. 5 secondi bastano per fps, fotogrammi persi e pause; per il bitrate meglio 10-15.",
         "test_cam": "Avvia una telecamera finta su questo PC (rtsp://127.0.0.1:8554/cam) per provare il programma senza toccare un impianto.\n\nPeggiora apposta oltre 3 spettatori e accetta al massimo 6 sessioni.",
         "results": "COME LEGGERE I RISULTATI\n\nfps: fotogrammi al secondo ricevuti dal client di misura.\npersi: fotogrammi che la telecamera non ha prodotto.\nMbps: bitrate del flusso.\nbpp: bit per pixel, indice di qualità; se scende, l'encoder sta comprimendo di più.\nUltimo valore: secondi per avere la prima immagine con una connessione nuova.\n\nC'è degrado quando, rispetto alla misura iniziale: gli fps scendono del 10%, i fotogrammi persi salgono di 1 punto, bitrate o bpp scendono del 15%, compare una pausa oltre mezzo secondo, il tempo all'immagine raddoppia, oppure la telecamera rifiuta una connessione.",
@@ -171,7 +173,7 @@ HELP = {
         "audit": "STREAM AUDIT\n\nThe program connects once and listens to the stream for the given seconds. It measures real fps, GOP (how often a key frame arrives), B-frames, bitrate and bursts, SEI messages, Axis signed video, signs of re-encoding.\n\nIt does not load the camera: it behaves like a normal viewer.",
         "bench": "LOAD BENCH\n\nMeasures how many simultaneous clients (NVR, VMS, apps, video analytics) the camera serves before the stream degrades.\n\nThe program first opens the MEASURING CLIENT: one connection that stays open for the whole test and plays the part of the NVR. Every measurement is taken on it. Then it adds one client at a time: the other clients only load the camera.\n\nThe test stops by itself at the first degradation and closes every connection. The count does not include NVRs or VMSs already connected.",
         "start_clients": "How many clients to open at once, before the first measurement.\n\nWith 1 the test climbs one client at a time from zero. If you already know the camera serves, say, 10 clients, enter 10: the test starts there and reaches the critical zone sooner.",
-        "max_clients": "Maximum number of clients to add on top of the measuring client (limit 32).\n\nSet it a little above what you expect, so you also see where the camera gives in.",
+        "max_clients": "Maximum number of clients to add on top of the measuring client (limit 64).\n\nSet it a little above what you expect, so you also see where the camera gives in.",
         "step": "How many seconds to measure at each step, i.e. after each added client.\n\nLonger: steadier measurement, longer test. 5 seconds is enough for fps, lost frames and pauses; for bitrate 10-15 is better.",
         "test_cam": "Starts a fake camera on this PC (rtsp://127.0.0.1:8554/cam) to try the program without touching a real system.\n\nIt degrades on purpose above 3 viewers and accepts at most 6 sessions.",
         "results": "HOW TO READ THE RESULTS\n\nfps: frames per second received by the measuring client.\nlost: frames the camera did not produce.\nMbps: stream bitrate.\nbpp: bits per pixel, a quality index; if it drops, the encoder is compressing harder.\nLast value: seconds to the first image for a new connection.\n\nThere is degradation when, compared with the first measurement: fps drop by 10%, lost frames rise by 1 point, bitrate or bpp drop by 15%, a pause over half a second appears, time to image doubles, or the camera refuses a connection.",
@@ -337,11 +339,11 @@ class App:
         bench = ttk.LabelFrame(boxes, text=t["bench_box"], padding=8)
         bench.pack(side="left", fill="both", expand=True, padx=(5, 0))
         self._lab(bench, "start_clients", "start_clients").grid(row=0, column=0, sticky="w", **pad)
-        ttk.Spinbox(bench, from_=1, to=32, textvariable=self.start_clients, width=5).grid(
+        ttk.Spinbox(bench, from_=1, to=64, textvariable=self.start_clients, width=5).grid(
             row=0, column=1, sticky="w", **pad
         )
         self._lab(bench, "max_clients", "max_clients").grid(row=0, column=2, sticky="w", **pad)
-        ttk.Spinbox(bench, from_=1, to=32, textvariable=self.max_clients, width=5).grid(
+        ttk.Spinbox(bench, from_=1, to=64, textvariable=self.max_clients, width=5).grid(
             row=0, column=3, sticky="w", **pad
         )
         self._lab(bench, "step", "step").grid(row=1, column=0, columnspan=2, sticky="w", **pad)
@@ -443,7 +445,9 @@ class App:
                         webbrowser.open(Path(str(payload)).resolve().as_uri())
                 elif kind == "error":
                     self._busy(False)
-                    self._log(self.t["failed"].format(err=payload))
+                    self._log(self.t["failed"].format(err=mask_secrets(str(payload))))
+                    if "401" in str(payload) or "nauthorized" in str(payload):
+                        self._log(self.t["auth_hint"])
                 elif kind == "testcam":
                     self.ip.set(str(payload))
                     self.user.set("")
@@ -530,7 +534,7 @@ class App:
         target = self._target()
         if not target or not messagebox.askyesno(self.t["title"], self.t["bench_warn"], icon="warning"):
             return
-        n = max(1, min(32, int(self.max_clients.get() or 8)))
+        n = max(1, min(64, int(self.max_clients.get() or 8)))
         first = max(1, min(n, int(self.start_clients.get() or 1)))
         step = max(5, int(self.step.get() or 15))
         transport = self.transport.get()

@@ -69,3 +69,22 @@ def test_container_encoder_tags():
     assert _software_marker("Lavf61.7.100") == "FFmpeg/libavformat (Lavf)"
     assert _software_marker("HandBrake 1.8.0") == "HandBrake transcoder"
     assert _software_marker("AXIS") is None
+
+
+def test_audit_warns_on_short_gop_static_picture_and_sensor_cadence():
+    from cctv_probe.core.auditor import BitstreamAccumulator
+
+    acc = BitstreamAccumulator(codec="h264", is_live=True)
+    k = n = 0
+    t0 = 100.0
+    while n < 150:
+        if k % 6 != 5:  # 25 fps from a 30 Hz sensor
+            media = k / 30
+            key = n % 3 == 0
+            nal = b"\x00\x00\x00\x01" + (b"\x65" if key else b"\x41") + (b"\x88" * (3600 if key else 30))
+            acc.feed_packet(nal, t0 + media + 1.5, is_keyframe_hint=key, media_sec=media)
+            n += 1
+        k += 1
+    _m, _s, warnings = acc.finalize()
+    text = " ".join(warnings)
+    assert "Very short GOP" in text and "almost empty" in text and "30 Hz" in text

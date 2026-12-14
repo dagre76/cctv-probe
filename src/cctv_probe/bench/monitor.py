@@ -282,12 +282,16 @@ def _fmt(v: float | None) -> str:
 
 
 def _short_error(exc: Exception) -> str:
-    text = str(exc) or type(exc).__name__
+    from cctv_probe.diagnostics import mask_secrets
+
+    text = mask_secrets(str(exc) or type(exc).__name__)
     low = text.lower()
     if "4xx" in low or "453" in low or "bandwidth" in low:
         return "session refused by the camera (RTSP 4xx)"
+    if "5xx" in low or "503" in low or "server error" in low:
+        return "session refused by the camera (RTSP 5xx)"
     if "401" in low or "unauthorized" in low:
-        return "authentication failed (RTSP 401)"
+        return "authentication failed (RTSP 401): wrong user or password, or wrong stream path for this brand"
     if "timed out" in low or "timeout" in low:
         return "timeout"
     if "refused" in low:

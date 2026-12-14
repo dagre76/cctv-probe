@@ -81,7 +81,7 @@ def licenses(lang: str = typer.Option("en", "--lang", help="en or it.")) -> None
 @app.command()
 def bench(
     url: str = typer.Argument(..., help="RTSP URL of the camera stream. Leave credentials out: see --user."),
-    max_clients: int = typer.Option(8, "--max-clients", "-n", help="Maximum extra viewers to add (hard cap 32)."),
+    max_clients: int = typer.Option(8, "--max-clients", "-n", help="Maximum extra viewers to add (hard cap 64)."),
     start_clients: int = typer.Option(
         1, "--start", help="Open this many viewers at once before the first measured step (fast ramp)."
     ),
